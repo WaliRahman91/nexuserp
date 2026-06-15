@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERP Employee Management System</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #f0f2f5; color: #333; }
+
+/* Layout */
+#sidebar {
+  position: fixed; left: 0; top: 0; width: 220px; height: 100vh;
+  background: #1a1a2e; color: #eee; overflow-y: auto; z-index: 100;
+}
+#sidebar h2 { padding: 18px 16px; font-size: 15px; background: #16213e; color: #4fc3f7; border-bottom: 1px solid #333; }
+#sidebar .section-label { padding: 10px 16px 4px; font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+#sidebar a { display: block; padding: 8px 16px; color: #ccc; text-decoration: none; font-size: 13px; cursor: pointer; }
+#sidebar a:hover, #sidebar a.active { background: #0f3460; color: #4fc3f7; }
+#main { margin-left: 220px; padding: 20px; min-height: 100vh; }
+
+/* Header */
+.page-header { background: white; padding: 16px 20px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+.page-header h1 { font-size: 20px; color: #1a1a2e; }
+
+/* Cards/Table */
+.card { background: white; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); margin-bottom: 20px; overflow: hidden; }
+.card-header { padding: 14px 20px; background: #f8f9fa; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; }
+.card-header h3 { font-size: 15px; }
+.card-body { padding: 20px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { background: #f8f9fa; padding: 10px 12px; text-align: left; border-bottom: 2px solid #e0e0e0; color: #555; font-size: 12px; text-transform: uppercase; }
+td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; }
+tr:hover td { background: #f9f9f9; }
+
+/* Buttons */
+.btn { padding: 7px 14px; border: none; border-radius: 5px; cursor: pointer; font-size: 13px; font-weight: 600; transition: opacity .2s; }
+.btn:hover { opacity: .85; }
+.btn-primary { background: #0f3460; color: white; }
+.btn-success { background: #28a745; color: white; }
+.btn-danger { background: #dc3545; color: white; }
+.btn-warning { background: #fd7e14; color: white; }
+.btn-info { background: #17a2b8; color: white; }
+.btn-sm { padding: 4px 9px; font-size: 12px; }
+
+/* Badge */
+.badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+.badge-success { background: #d4edda; color: #155724; }
+.badge-danger { background: #f8d7da; color: #721c24; }
+.badge-warning { background: #fff3cd; color: #856404; }
+.badge-info { background: #d1ecf1; color: #0c5460; }
+.badge-secondary { background: #e2e3e5; color: #383d41; }
+
+/* Modal */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 1000; justify-content: center; align-items: flex-start; padding-top: 60px; }
+.modal-overlay.active { display: flex; }
+.modal { background: white; border-radius: 10px; width: 520px; max-height: 80vh; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+.modal-header { padding: 16px 20px; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; }
+.modal-header h3 { font-size: 16px; }
+.modal-body { padding: 20px; }
+.modal-footer { padding: 14px 20px; border-top: 1px solid #e0e0e0; display: flex; gap: 10px; justify-content: flex-end; }
+.close-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: #888; }
+
+/* Form */
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 12px; font-weight: 600; color: #555; margin-bottom: 5px; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 13px; outline: none;
+}
+.form-group input:focus, .form-group select:focus { border-color: #0f3460; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* Alert */
+.alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; font-size: 13px; display: none; }
+.alert.show { display: block; }
+.alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+.alert-danger  { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+/* Page sections */
+.page { display: none; }
+.page.active { display: block; }
+
+/* Stats */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.stat-card { background: white; padding: 16px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.1); text-align: center; }
+.stat-card .number { font-size: 28px; font-weight: 700; color: #0f3460; }
+.stat-card .label { font-size: 12px; color: #888; margin-top: 4px; }
+
+/* Attendance special */
+.att-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+
+/* Filter bar */
+.filter-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.filter-bar select, .filter-bar input { padding: 7px 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div id="sidebar">
+  <h2>🏢 ERP System</h2>
+  <div class="section-label">Core HR</div>
+  <a onclick="showPage('dashboard')">📊 Dashboard</a>
+  <a onclick="showPage('employees')">👥 Employees</a>
+  <a onclick="showPage('departments')">🏛️ Departments</a>
+  <a onclick="showPage('jobPositions')">💼 Job Positions</a>
+  <a onclick="showPage('documents')">📄 Documents</a>
+  <div class="section-label">Auth & Roles</div>
+  <a onclick="showPage('roles')">🔑 Roles</a>
+  <a onclick="showPage('permissions')">🛡️ Permissions</a>
+  <a onclick="showPage('rolePermissions')">🔗 Role Permissions</a>
+  <a onclick="showPage('userAccounts')">👤 User Accounts</a>
+  <a onclick="showPage('userRoles')">👤🔑 User Roles</a>
+  <div class="section-label">Attendance</div>
+  <a onclick="showPage('shifts')">⏰ Shifts</a>
+  <a onclick="showPage('attendance')">📅 Attendance</a>
+  <div class="section-label">Leave</div>
+  <a onclick="showPage('leaveTypes')">🗂️ Leave Types</a>
+  <a onclick="showPage('leaveBalances')">⚖️ Leave Balances</a>
+  <a onclick="showPage('leaveRequests')">📋 Leave Requests</a>
+  <div class="section-label">Payroll</div>
+  <a onclick="showPage('salaryStructures')">💰 Salary Structures</a>
+  <a onclick="showPage('payrollRuns')">📑 Payroll Runs</a>
+  <a onclick="showPage('payslips')">🧾 Payslips</a>
+  <div class="section-label">Assets</div>
+  <a onclick="showPage('assetCategories')">📦 Asset Categories</a>
+  <a onclick="showPage('assets')">🖥️ Assets</a>
+  <a onclick="showPage('assetAssignments')">📌 Asset Assignments</a>
+</div>
+
+<!-- Main Content -->
+<div id="main">
+  <div id="alert-global" class="alert"></div>
+
+  <!-- DASHBOARD -->
+  <div id="page-dashboard" class="page active">
+    <div class="page-header"><h1>📊 Dashboard</h1></div>
+    <div id="stats-grid" class="stats-grid"></div>
+    <div class="card">
+      <div class="card-header"><h3>Recent Employees</h3></div>
+      <div class="card-body"><table id="dash-emp-table"><thead><tr><th>Name</th><th>Department</th><th>Position</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- EMPLOYEES -->
+  <div id="page-employees" class="page">
+    <div class="page-header"><h1>👥 Employees</h1><button class="btn btn-primary" onclick="openModal('emp')">+ Add Employee</button></div>
+    <div class="card"><div class="card-body">
+      <div class="filter-bar">
+        <select id="emp-filter-dept" onchange="loadEmployees()"><option value="">All Departments</option></select>
+        <select id="emp-filter-status" onchange="loadEmployees()">
+          <option value="">All Status</option><option>ACTIVE</option><option>ON_LEAVE</option><option>SUSPENDED</option><option>TERMINATED</option>
+        </select>
+      </div>
+      <table id="emp-table"><thead><tr><th>Code</th><th>Name</th><th>Email</th><th>Dept</th><th>Position</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- DEPARTMENTS -->
+  <div id="page-departments" class="page">
+    <div class="page-header"><h1>🏛️ Departments</h1><button class="btn btn-primary" onclick="openModal('dept')">+ Add Department</button></div>
+    <div class="card"><div class="card-body">
+      <table id="dept-table"><thead><tr><th>Code</th><th>Name</th><th>Manager</th><th>Created</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- JOB POSITIONS -->
+  <div id="page-jobPositions" class="page">
+    <div class="page-header"><h1>💼 Job Positions</h1><button class="btn btn-primary" onclick="openModal('pos')">+ Add Position</button></div>
+    <div class="card"><div class="card-body">
+      <table id="pos-table"><thead><tr><th>Code</th><th>Title</th><th>Level</th><th>Min Salary</th><th>Max Salary</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- DOCUMENTS -->
+  <div id="page-documents" class="page">
+    <div class="page-header"><h1>📄 Employee Documents</h1><button class="btn btn-primary" onclick="openModal('doc')">+ Add Document</button></div>
+    <div class="card"><div class="card-body">
+      <div class="filter-bar"><select id="doc-filter-emp" onchange="loadDocuments()"><option value="">All Employees</option></select></div>
+      <table id="doc-table"><thead><tr><th>Employee</th><th>Type</th><th>Number</th><th>Issue Date</th><th>Expiry Date</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- ROLES -->
+  <div id="page-roles" class="page">
+    <div class="page-header"><h1>🔑 Roles</h1><button class="btn btn-primary" onclick="openModal('role')">+ Add Role</button></div>
+    <div class="card"><div class="card-body">
+      <table id="role-table"><thead><tr><th>ID</th><th>Role Name</th><th>Description</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- PERMISSIONS -->
+  <div id="page-permissions" class="page">
+    <div class="page-header"><h1>🛡️ Permissions</h1><button class="btn btn-primary" onclick="openModal('perm')">+ Add Permission</button></div>
+    <div class="card"><div class="card-body">
+      <table id="perm-table"><thead><tr><th>ID</th><th>Resource</th><th>Action</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- ROLE PERMISSIONS -->
+  <div id="page-rolePermissions" class="page">
+    <div class="page-header"><h1>🔗 Role Permissions</h1><button class="btn btn-primary" onclick="openModal('rp')">+ Assign Permission</button></div>
+    <div class="card"><div class="card-body">
+      <table id="rp-table"><thead><tr><th>Role</th><th>Resource</th><th>Action</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- USER ACCOUNTS -->
+  <div id="page-userAccounts" class="page">
+    <div class="page-header"><h1>👤 User Accounts</h1><button class="btn btn-primary" onclick="openModal('ua')">+ Add User</button></div>
+    <div class="card"><div class="card-body">
+      <table id="ua-table"><thead><tr><th>Username</th><th>Employee</th><th>Active</th><th>Last Login</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- USER ROLES -->
+  <div id="page-userRoles" class="page">
+    <div class="page-header"><h1>👤🔑 User Roles</h1><button class="btn btn-primary" onclick="openModal('ur')">+ Assign Role</button></div>
+    <div class="card"><div class="card-body">
+      <table id="ur-table"><thead><tr><th>Username</th><th>Role</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- SHIFTS -->
+  <div id="page-shifts" class="page">
+    <div class="page-header"><h1>⏰ Shifts</h1><button class="btn btn-primary" onclick="openModal('shift')">+ Add Shift</button></div>
+    <div class="card"><div class="card-body">
+      <table id="shift-table"><thead><tr><th>Name</th><th>Start</th><th>End</th><th>Break (mins)</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- ATTENDANCE -->
+  <div id="page-attendance" class="page">
+    <div class="page-header"><h1>📅 Attendance</h1><button class="btn btn-primary" onclick="openModal('att')">+ Manual Entry</button></div>
+    <div class="card"><div class="card-body">
+      <div class="att-actions">
+        <select id="att-ci-emp"><option value="">Select Employee</option></select>
+        <select id="att-ci-shift"><option value="">Select Shift</option></select>
+        <button class="btn btn-success" onclick="doCheckin()">✅ Check In</button>
+        <button class="btn btn-warning" onclick="doCheckout()">🚪 Check Out</button>
+      </div>
+      <div class="filter-bar">
+        <select id="att-filter-emp" onchange="loadAttendance()"><option value="">All Employees</option></select>
+        <input type="month" id="att-filter-month" onchange="loadAttendance()" value="">
+      </div>
+      <table id="att-table"><thead><tr><th>Employee</th><th>Date</th><th>Shift</th><th>Check In</th><th>Check Out</th><th>Hours</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- LEAVE TYPES -->
+  <div id="page-leaveTypes" class="page">
+    <div class="page-header"><h1>🗂️ Leave Types</h1><button class="btn btn-primary" onclick="openModal('lt')">+ Add Leave Type</button></div>
+    <div class="card"><div class="card-body">
+      <table id="lt-table"><thead><tr><th>Code</th><th>Name</th><th>Max Days/Year</th><th>Paid</th><th>Carry Forward</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- LEAVE BALANCES -->
+  <div id="page-leaveBalances" class="page">
+    <div class="page-header"><h1>⚖️ Leave Balances</h1><button class="btn btn-primary" onclick="openModal('lb')">+ Add Balance</button></div>
+    <div class="card"><div class="card-body">
+      <div class="filter-bar">
+        <select id="lb-filter-emp" onchange="loadLeaveBalances()"><option value="">All Employees</option></select>
+        <input type="number" id="lb-filter-year" placeholder="Year e.g. 2025" onchange="loadLeaveBalances()" style="width:140px">
+      </div>
+      <table id="lb-table"><thead><tr><th>Employee</th><th>Leave Type</th><th>Year</th><th>Entitled</th><th>Used</th><th>Pending</th><th>Balance</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- LEAVE REQUESTS -->
+  <div id="page-leaveRequests" class="page">
+    <div class="page-header"><h1>📋 Leave Requests</h1><button class="btn btn-primary" onclick="openModal('lr')">+ New Request</button></div>
+    <div class="card"><div class="card-body">
+      <div class="filter-bar">
+        <select id="lr-filter-status" onchange="loadLeaveRequests()"><option value="">All Status</option><option>PENDING</option><option>APPROVED</option><option>REJECTED</option><option>CANCELLED</option></select>
+      </div>
+      <table id="lr-table"><thead><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- SALARY STRUCTURES -->
+  <div id="page-salaryStructures" class="page">
+    <div class="page-header"><h1>💰 Salary Structures</h1><button class="btn btn-primary" onclick="openModal('ss')">+ Add Salary</button></div>
+    <div class="card"><div class="card-body">
+      <div class="filter-bar"><select id="ss-filter-emp" onchange="loadSalaryStructures()"><option value="">All Employees</option></select></div>
+      <table id="ss-table"><thead><tr><th>Employee</th><th>Effective Date</th><th>Basic</th><th>HRA</th><th>Transport</th><th>Medical</th><th>Gross</th><th>Current</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- PAYROLL RUNS -->
+  <div id="page-payrollRuns" class="page">
+    <div class="page-header"><h1>📑 Payroll Runs</h1><button class="btn btn-primary" onclick="openModal('pr')">+ New Run</button></div>
+    <div class="card"><div class="card-body">
+      <table id="pr-table"><thead><tr><th>Period</th><th>Run Date</th><th>Status</th><th>Gross</th><th>Deductions</th><th>Net</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- PAYSLIPS -->
+  <div id="page-payslips" class="page">
+    <div class="page-header"><h1>🧾 Payslips</h1><button class="btn btn-primary" onclick="openModal('ps')">+ Add Payslip</button></div>
+    <div class="card"><div class="card-body">
+      <div class="filter-bar">
+        <select id="ps-filter-run" onchange="loadPayslips()"><option value="">All Runs</option></select>
+        <select id="ps-filter-emp" onchange="loadPayslips()"><option value="">All Employees</option></select>
+      </div>
+      <table id="ps-table"><thead><tr><th>Period</th><th>Employee</th><th>Basic</th><th>Gross</th><th>Deductions</th><th>Net</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- ASSET CATEGORIES -->
+  <div id="page-assetCategories" class="page">
+    <div class="page-header"><h1>📦 Asset Categories</h1><button class="btn btn-primary" onclick="openModal('ac')">+ Add Category</button></div>
+    <div class="card"><div class="card-body">
+      <table id="ac-table"><thead><tr><th>Name</th><th>Depreciation Rate (%)</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- ASSETS -->
+  <div id="page-assets" class="page">
+    <div class="page-header"><h1>🖥️ Assets</h1><button class="btn btn-primary" onclick="openModal('asset')">+ Add Asset</button></div>
+    <div class="card"><div class="card-body">
+      <table id="asset-table"><thead><tr><th>Tag</th><th>Name</th><th>Category</th><th>Condition</th><th>Status</th><th>Location</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+
+  <!-- ASSET ASSIGNMENTS -->
+  <div id="page-assetAssignments" class="page">
+    <div class="page-header"><h1>📌 Asset Assignments</h1><button class="btn btn-primary" onclick="openModal('aa')">+ Assign Asset</button></div>
+    <div class="card"><div class="card-body">
+      <table id="aa-table"><thead><tr><th>Asset</th><th>Employee</th><th>Assigned By</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </div>
+</div>
+
+<!-- ===== MODALS ===== -->
+<!-- Employee Modal -->
+<div id="modal-emp" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3 id="emp-modal-title">Add Employee</h3><button class="close-btn" onclick="closeModal('emp')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Emp Code*</label><input id="emp-emp_code" required></div>
+        <div class="form-group"><label>Email*</label><input id="emp-email" type="email" required></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>First Name*</label><input id="emp-first_name" required></div>
+        <div class="form-group"><label>Last Name*</label><input id="emp-last_name" required></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>National ID</label><input id="emp-national_id"></div>
+        <div class="form-group"><label>Phone</label><input id="emp-phone"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Date of Birth</label><input id="emp-date_of_birth" type="date"></div>
+        <div class="form-group"><label>Gender</label><select id="emp-gender"><option value="">-</option><option value="M">Male</option><option value="F">Female</option><option value="O">Other</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Hire Date*</label><input id="emp-hire_date" type="date" required></div>
+        <div class="form-group"><label>Department*</label><select id="emp-dept_id"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Position*</label><select id="emp-position_id"></select></div>
+        <div class="form-group"><label>Manager</label><select id="emp-manager_id"><option value="">None</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Employment Type</label>
+          <select id="emp-employment_type"><option>FULL_TIME</option><option>PART_TIME</option><option>CONTRACT</option><option>INTERN</option></select>
+        </div>
+        <div class="form-group"><label>Status</label>
+          <select id="emp-status"><option>ACTIVE</option><option>ON_LEAVE</option><option>SUSPENDED</option><option>TERMINATED</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('emp')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEmployee()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Department Modal -->
+<div id="modal-dept" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Add/Edit Department</h3><button class="close-btn" onclick="closeModal('dept')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Code*</label><input id="dept-dept_code"></div>
+        <div class="form-group"><label>Name*</label><input id="dept-dept_name"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Parent Dept</label><select id="dept-parent_dept_id"><option value="">None</option></select></div>
+        <div class="form-group"><label>Manager</label><select id="dept-manager_id"><option value="">None</option></select></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('dept')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDept()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Position Modal -->
+<div id="modal-pos" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Add/Edit Position</h3><button class="close-btn" onclick="closeModal('pos')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Code*</label><input id="pos-position_code"></div>
+        <div class="form-group"><label>Title*</label><input id="pos-title"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Level</label>
+          <select id="pos-job_level"><option>JUNIOR</option><option>MID</option><option>SENIOR</option><option>LEAD</option><option>EXEC</option></select>
+        </div>
+        <div class="form-group"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Min Salary</label><input id="pos-min_salary" type="number"></div>
+        <div class="form-group"><label>Max Salary</label><input id="pos-max_salary" type="number"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('pos')">Cancel</button>
+      <button class="btn btn-primary" onclick="savePosition()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Document Modal -->
+<div id="modal-doc" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Add Document</h3><button class="close-btn" onclick="closeModal('doc')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Employee*</label><select id="doc-employee_id"></select></div>
+      <div class="form-row">
+        <div class="form-group"><label>Doc Type*</label><input id="doc-doc_type" placeholder="PASSPORT, NID, CONTRACT..."></div>
+        <div class="form-group"><label>Doc Number</label><input id="doc-doc_number"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Issue Date</label><input id="doc-issue_date" type="date"></div>
+        <div class="form-group"><label>Expiry Date</label><input id="doc-expiry_date" type="date"></div>
+      </div>
+      <div class="form-group"><label>File URL</label><input id="doc-file_url" placeholder="https://..."></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('doc')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDocument()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Role Modal -->
+<div id="modal-role" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Add/Edit Role</h3><button class="close-btn" onclick="closeModal('role')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Role Name*</label><input id="role-role_name"></div>
+      <div class="form-group"><label>Description</label><textarea id="role-description" rows="3"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('role')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveRole()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Permission Modal -->
+<div id="modal-perm" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Add Permission</h3><button class="close-btn" onclick="closeModal('perm')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Resource*</label><input id="perm-resource" placeholder="EMPLOYEE, PAYROLL, LEAVE..."></div>
+      <div class="form-group"><label>Action*</label>
+        <select id="perm-action"><option>CREATE</option><option>READ</option><option>UPDATE</option><option>DELETE</option><option>APPROVE</option><option>ASSIGN</option></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('perm')">Cancel</button>
+      <button class="btn btn-primary" onclick="savePermission()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Role Permission Modal -->
+<div id="modal-rp" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Assign Permission to Role</h3><button class="close-btn" onclick="closeModal('rp')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Role*</label><select id="rp-role_id"></select></div>
+      <div class="form-group"><label>Permission*</label><select id="rp-perm_id"></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('rp')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveRolePermission()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- User Account Modal -->
+<div id="modal-ua" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Add/Edit User Account</h3><button class="close-btn" onclick="closeModal('ua')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Employee*</label><select id="ua-employee_id"></select></div>
+      <div class="form-group"><label>Username*</label><input id="ua-username"></div>
+      <div class="form-group"><label>Password*</label><input id="ua-password" type="password" placeholder="Leave blank to keep existing"></div>
+      <div class="form-group"><label>Active</label><select id="ua-is_active"><option value="1">Yes</option><option value="0">No</option></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('ua')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUserAccount()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- User Role Modal -->
+<div id="modal-ur" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Assign Role to User</h3><button class="close-btn" onclick="closeModal('ur')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>User*</label><select id="ur-user_id"></select></div>
+      <div class="form-group"><label>Role*</label><select id="ur-role_id"></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('ur')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUserRole()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Shift Modal -->
+<div id="modal-shift" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Add/Edit Shift</h3><button class="close-btn" onclick="closeModal('shift')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Shift Name*</label><input id="shift-shift_name"></div>
+      <div class="form-row">
+        <div class="form-group"><label>Start Time (HH:MM)*</label><input id="shift-start_time" placeholder="09:00"></div>
+        <div class="form-group"><label>End Time (HH:MM)*</label><input id="shift-end_time" placeholder="17:00"></div>
+      </div>
+      <div class="form-group"><label>Break (mins)</label><input id="shift-break_mins" type="number" value="60"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('shift')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveShift()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Attendance Manual Modal -->
+<div id="modal-att" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Manual Attendance Entry</h3><button class="close-btn" onclick="closeModal('att')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Employee*</label><select id="att-employee_id"></select></div>
+        <div class="form-group"><label>Shift</label><select id="att-shift_id"><option value="">None</option></select></div>
+      </div>
+      <div class="form-group"><label>Work Date*</label><input id="att-work_date" type="date"></div>
+      <div class="form-row">
+        <div class="form-group"><label>Check In</label><input id="att-check_in" type="datetime-local"></div>
+        <div class="form-group"><label>Check Out</label><input id="att-check_out" type="datetime-local"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Status</label>
+          <select id="att-status"><option>PRESENT</option><option>ABSENT</option><option>HALF_DAY</option><option>HOLIDAY</option><option>LEAVE</option><option>WFH</option></select>
+        </div>
+        <div class="form-group"><label>Source</label>
+          <select id="att-source"><option>MANUAL</option><option>BIOMETRIC</option><option>MOBILE</option></select>
+        </div>
+      </div>
+      <div class="form-group"><label>Notes</label><input id="att-notes"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('att')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAttendance()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Leave Type Modal -->
+<div id="modal-lt" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Add/Edit Leave Type</h3><button class="close-btn" onclick="closeModal('lt')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Code*</label><input id="lt-type_code"></div>
+        <div class="form-group"><label>Name*</label><input id="lt-type_name"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Max Days/Year</label><input id="lt-max_days_year" type="number"></div>
+        <div class="form-group"><label>Paid?</label><select id="lt-is_paid"><option value="1">Yes</option><option value="0">No</option></select></div>
+      </div>
+      <div class="form-group"><label>Carry Forward?</label><select id="lt-carry_forward"><option value="0">No</option><option value="1">Yes</option></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('lt')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveLeaveType()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Leave Balance Modal -->
+<div id="modal-lb" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Add Leave Balance</h3><button class="close-btn" onclick="closeModal('lb')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Employee*</label><select id="lb-employee_id"></select></div>
+      <div class="form-group"><label>Leave Type*</label><select id="lb-leave_type_id"></select></div>
+      <div class="form-row">
+        <div class="form-group"><label>Fiscal Year*</label><input id="lb-fiscal_year" type="number" value="2025"></div>
+        <div class="form-group"><label>Entitled Days*</label><input id="lb-entitled_days" type="number"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('lb')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveLeaveBalance()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Leave Request Modal -->
+<div id="modal-lr" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>New Leave Request</h3><button class="close-btn" onclick="closeModal('lr')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Employee*</label><select id="lr-employee_id"></select></div>
+      <div class="form-group"><label>Leave Type*</label><select id="lr-leave_type_id"></select></div>
+      <div class="form-row">
+        <div class="form-group"><label>Start Date*</label><input id="lr-start_date" type="date"></div>
+        <div class="form-group"><label>End Date*</label><input id="lr-end_date" type="date"></div>
+      </div>
+      <div class="form-group"><label>Total Days*</label><input id="lr-total_days" type="number" step="0.5"></div>
+      <div class="form-group"><label>Reason</label><textarea id="lr-reason" rows="2"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('lr')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveLeaveRequest()">Submit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Salary Structure Modal -->
+<div id="modal-ss" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Add Salary Structure</h3><button class="close-btn" onclick="closeModal('ss')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Employee*</label><select id="ss-employee_id"></select></div>
+        <div class="form-group"><label>Effective Date*</label><input id="ss-effective_date" type="date"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Basic Salary*</label><input id="ss-basic_salary" type="number"></div>
+        <div class="form-group"><label>HRA</label><input id="ss-hra" type="number" value="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Transport</label><input id="ss-transport_all" type="number" value="0"></div>
+        <div class="form-group"><label>Medical</label><input id="ss-medical_all" type="number" value="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Other</label><input id="ss-other_all" type="number" value="0"></div>
+        <div class="form-group"><label>Currency</label><input id="ss-currency" value="PKR"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('ss')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSalaryStructure()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Payroll Run Modal -->
+<div id="modal-pr" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Add/Edit Payroll Run</h3><button class="close-btn" onclick="closeModal('pr')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Pay Period (YYYY-MM)*</label><input id="pr-pay_period" placeholder="2025-06"></div>
+        <div class="form-group"><label>Run Date*</label><input id="pr-run_date" type="date"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Status</label><select id="pr-status"><option>DRAFT</option><option>PROCESSING</option><option>COMPLETED</option><option>CANCELLED</option></select></div>
+        <div class="form-group"><label>Processed By</label><select id="pr-processed_by"><option value="">None</option></select></div>
+      </div>
+      <div class="form-group"><label>Notes</label><input id="pr-notes"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('pr')">Cancel</button>
+      <button class="btn btn-primary" onclick="savePayrollRun()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Payslip Modal -->
+<div id="modal-ps" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Add Payslip</h3><button class="close-btn" onclick="closeModal('ps')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Payroll Run*</label><select id="ps-run_id"></select></div>
+        <div class="form-group"><label>Employee*</label><select id="ps-employee_id"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Basic Salary*</label><input id="ps-basic_salary" type="number"></div>
+        <div class="form-group"><label>Total Allowances</label><input id="ps-total_allowances" type="number" value="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Overtime Pay</label><input id="ps-overtime_pay" type="number" value="0"></div>
+        <div class="form-group"><label>Gross Pay*</label><input id="ps-gross_pay" type="number"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Income Tax</label><input id="ps-income_tax" type="number" value="0"></div>
+        <div class="form-group"><label>Provident Fund</label><input id="ps-provident_fund" type="number" value="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Other Deductions</label><input id="ps-other_deductions" type="number" value="0"></div>
+        <div class="form-group"><label>Total Deductions*</label><input id="ps-total_deductions" type="number"></div>
+      </div>
+      <div class="form-group"><label>Net Pay*</label><input id="ps-net_pay" type="number"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('ps')">Cancel</button>
+      <button class="btn btn-primary" onclick="savePayslip()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Asset Category Modal -->
+<div id="modal-ac" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Add/Edit Asset Category</h3><button class="close-btn" onclick="closeModal('ac')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Category Name*</label><input id="ac-category_name"></div>
+      <div class="form-group"><label>Depreciation Rate (%)</label><input id="ac-depreciation_rate" type="number" value="0"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('ac')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAssetCategory()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Asset Modal -->
+<div id="modal-asset" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Add/Edit Asset</h3><button class="close-btn" onclick="closeModal('asset')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Asset Tag*</label><input id="asset-asset_tag"></div>
+        <div class="form-group"><label>Asset Name*</label><input id="asset-asset_name"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Category*</label><select id="asset-category_id"></select></div>
+        <div class="form-group"><label>Serial Number</label><input id="asset-serial_number"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Purchase Date</label><input id="asset-purchase_date" type="date"></div>
+        <div class="form-group"><label>Purchase Cost</label><input id="asset-purchase_cost" type="number"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Condition</label>
+          <select id="asset-condition"><option>NEW</option><option>GOOD</option><option>FAIR</option><option>POOR</option><option>DAMAGED</option></select>
+        </div>
+        <div class="form-group"><label>Status</label>
+          <select id="asset-status"><option>AVAILABLE</option><option>ASSIGNED</option><option>IN_REPAIR</option><option>RETIRED</option></select>
+        </div>
+      </div>
+      <div class="form-group"><label>Location</label><input id="asset-location"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('asset')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAsset()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Asset Assignment Modal -->
+<div id="modal-aa" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><h3>Assign Asset</h3><button class="close-btn" onclick="closeModal('aa')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Asset (Available)*</label><select id="aa-asset_id"></select></div>
+      <div class="form-row">
+        <div class="form-group"><label>Assign To*</label><select id="aa-employee_id"></select></div>
+        <div class="form-group"><label>Assigned By*</label><select id="aa-assigned_by"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Assigned Date*</label><input id="aa-assigned_date" type="date"></div>
+        <div class="form-group"><label>Expected Return</label><input id="aa-expected_return" type="date"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Condition Out</label>
+          <select id="aa-condition_out"><option>NEW</option><option>GOOD</option><option>FAIR</option></select>
+        </div>
+        <div class="form-group"></div>
+      </div>
+      <div class="form-group"><label>Notes</label><input id="aa-notes"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('aa')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAssetAssignment()">Assign</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:3000/api';
+let editId = null;
+let empList = [], deptList = [], posList = [], roleList = [], permList = [], shiftList = [], ltList = [], acList = [], assetList = [], prList = [], uaList = [];
+
+// ====== UTILS ======
+async function api(method, url, body) {
+  const opts = { method, headers: {'Content-Type':'application/json'} };
+  if(body) opts.body = JSON.stringify(body);
+  const r = await fetch(API + url, opts);
+  return r.json();
+}
+function showAlert(msg, type='success') {
+  const a = document.getElementById('alert-global');
+  a.className = `alert alert-${type} show`;
+  a.textContent = msg;
+  setTimeout(()=>{ a.className='alert'; }, 3500);
+}
+function fmt(v) { return v ? String(v) : '-'; }
+function fmtDate(v) { return v ? v.split('T')[0] : '-'; }
+function fmtMoney(v) { return v ? Number(v).toLocaleString() : '-'; }
+function badge(v, map) {
+  const c = map[v] || 'secondary';
+  return `<span class="badge badge-${c}">${v||'-'}</span>`;
+}
+const statusMap = { ACTIVE:'success', TERMINATED:'danger', SUSPENDED:'warning', ON_LEAVE:'info',
+  PENDING:'warning', APPROVED:'success', REJECTED:'danger', CANCELLED:'secondary',
+  PRESENT:'success', ABSENT:'danger', HALF_DAY:'warning', LEAVE:'info', HOLIDAY:'info', WFH:'info',
+  AVAILABLE:'success', ASSIGNED:'warning', IN_REPAIR:'danger', RETIRED:'secondary',
+  ACTIVE:'success', RETURNED:'info', LOST:'danger',
+  COMPLETED:'success', DRAFT:'secondary', PROCESSING:'warning', CANCELLED:'danger' };
+
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('#sidebar a').forEach(a=>a.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  event && event.target && event.target.classList.add('active');
+  const loaders = { dashboard:loadDashboard, employees:loadEmployees, departments:loadDepartments,
+    jobPositions:loadPositions, documents:loadDocuments, roles:loadRoles, permissions:loadPermissions,
+    rolePermissions:loadRolePermissions, userAccounts:loadUserAccounts, userRoles:loadUserRoles,
+    shifts:loadShifts, attendance:loadAttendance, leaveTypes:loadLeaveTypes, leaveBalances:loadLeaveBalances,
+    leaveRequests:loadLeaveRequests, salaryStructures:loadSalaryStructures, payrollRuns:loadPayrollRuns,
+    payslips:loadPayslips, assetCategories:loadAssetCategories, assets:loadAssets, assetAssignments:loadAssetAssignments };
+  if(loaders[page]) loaders[page]();
+}
+function openModal(key) { editId = null; document.getElementById('modal-'+key).classList.add('active'); }
+function closeModal(key) { document.getElementById('modal-'+key).classList.remove('active'); }
+
+function populateSelect(selId, items, valField, labelField, nullLabel='None') {
+  const s = document.getElementById(selId);
+  if(!s) return;
+  const cur = s.value;
+  s.innerHTML = nullLabel ? `<option value="">${nullLabel}</option>` : '';
+  items.forEach(i=>{ const o=document.createElement('option'); o.value=i[valField]; o.textContent=i[labelField]; s.appendChild(o); });
+  s.value = cur;
+}
+
+// ====== DASHBOARD ======
+async function loadDashboard() {
+  const [emps, depts, atts, lrs] = await Promise.all([
+    api('GET','/employees'), api('GET','/departments'),
+    api('GET','/attendance'), api('GET','/leave-requests')
+  ]);
+  const stats = [
+    {label:'Employees', number: emps.length||0},
+    {label:'Departments', number: depts.length||0},
+    {label:'Today Attendance', number: atts.filter(a=>a.WORK_DATE&&a.WORK_DATE.startsWith(new Date().toISOString().slice(0,10))).length},
+    {label:'Pending Leaves', number: lrs.filter(l=>l.STATUS==='PENDING').length}
+  ];
+  document.getElementById('stats-grid').innerHTML = stats.map(s=>`
+    <div class="stat-card"><div class="number">${s.number}</div><div class="label">${s.label}</div></div>`).join('');
+  const tb = document.querySelector('#dash-emp-table tbody');
+  tb.innerHTML = (emps.slice(0,10)||[]).map(e=>`<tr>
+    <td>${e.FIRST_NAME} ${e.LAST_NAME}</td><td>${e.DEPT_NAME||'-'}</td>
+    <td>${e.POSITION_TITLE||'-'}</td><td>${badge(e.STATUS,statusMap)}</td></tr>`).join('');
+}
+
+// ====== EMPLOYEES ======
+async function loadEmployees() {
+  const depts = await api('GET','/departments');
+  deptList = depts;
+  populateSelect('emp-filter-dept', depts, 'DEPT_ID', 'DEPT_NAME');
+  const data = await api('GET','/employees');
+  empList = data;
+  const dept_f = document.getElementById('emp-filter-dept').value;
+  const stat_f = document.getElementById('emp-filter-status').value;
+  const filtered = data.filter(e=>(!dept_f||e.DEPT_ID==dept_f)&&(!stat_f||e.STATUS==stat_f));
+  const tb = document.querySelector('#emp-table tbody');
+  tb.innerHTML = filtered.map(e=>`<tr>
+    <td>${e.EMP_CODE}</td><td>${e.FIRST_NAME} ${e.LAST_NAME}</td><td>${e.EMAIL}</td>
+    <td>${e.DEPT_NAME||'-'}</td><td>${e.POSITION_TITLE||'-'}</td>
+    <td><span class="badge badge-info">${e.EMPLOYMENT_TYPE}</span></td>
+    <td>${badge(e.STATUS,statusMap)}</td>
+    <td><button class="btn btn-warning btn-sm" onclick="editEmployee(${e.EMPLOYEE_ID})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="delEmployee(${e.EMPLOYEE_ID})">Del</button></td></tr>`).join('');
+}
+async function openModal_emp() {
+  const [depts,pos,emps] = await Promise.all([api('GET','/departments'),api('GET','/job-positions'),api('GET','/employees')]);
+  populateSelect('emp-dept_id', depts, 'DEPT_ID', 'DEPT_NAME', 'Select Dept');
+  populateSelect('emp-position_id', pos, 'POSITION_ID', 'TITLE', 'Select Position');
+  populateSelect('emp-manager_id', emps, 'EMPLOYEE_ID', r=>`${r.FIRST_NAME} ${r.LAST_NAME}`);
+}
+async function openModal(key) {
+  editId = null;
+  clearForm(key);
+  document.getElementById('modal-'+key).classList.add('active');
+  if(key==='emp') await openModal_emp();
+  if(key==='dept') { const [d,e]=await Promise.all([api('GET','/departments'),api('GET','/employees')]); populateSelect('dept-parent_dept_id',d,'DEPT_ID','DEPT_NAME'); populateSelect('dept-manager_id',e,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`); }
+  if(key==='doc') { const e=await api('GET','/employees'); populateSelect('doc-employee_id',e,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`,'Select Employee'); }
+  if(key==='rp') { const [r,p]=await Promise.all([api('GET','/roles'),api('GET','/permissions')]); populateSelect('rp-role_id',r,'ROLE_ID','ROLE_NAME','Select Role'); populateSelect('rp-perm_id',p,'PERM_ID',r=>`${r.RESOURCE}:${r.ACTION}`,'Select Permission'); }
+  if(key==='ua') { const e=await api('GET','/employees'); populateSelect('ua-employee_id',e,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`,'Select Employee'); }
+  if(key==='ur') { const [u,r]=await Promise.all([api('GET','/user-accounts'),api('GET','/roles')]); populateSelect('ur-user_id',u,'USER_ID','USERNAME','Select User'); populateSelect('ur-role_id',r,'ROLE_ID','ROLE_NAME','Select Role'); }
+  if(key==='att') { const [e,s]=await Promise.all([api('GET','/employees'),api('GET','/shifts')]); populateSelect('att-employee_id',e,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`,'Select Employee'); populateSelect('att-shift_id',s,'SHIFT_ID','SHIFT_NAME'); }
+  if(key==='lb') { const [e,lt]=await Promise.all([api('GET','/employees'),api('GET','/leave-types')]); populateSelect('lb-employee_id',e,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`,'Select Emp'); populateSelect('lb-leave_type_id',lt,'LEAVE_TYPE_ID','TYPE_NAME','Select Type'); }
+  if(key==='lr') { const [e,lt]=await Promise.all([api('GET','/employees'),api('GET','/leave-types')]); populateSelect('lr-employee_id',e,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`,'Select Emp'); populateSelect('lr-leave_type_id',lt,'LEAVE_TYPE_ID','TYPE_NAME','Select Type'); }
+  if(key==='ss') { const e=await api('GET','/employees'); populateSelect('ss-employee_id',e,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`,'Select Employee'); }
+  if(key==='pr') { const e=await api('GET','/employees'); populateSelect('pr-processed_by',e,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`); }
+  if(key==='ps') { const [r,e]=await Promise.all([api('GET','/payroll-runs'),api('GET','/employees')]); populateSelect('ps-run_id',r,'RUN_ID',r=>`${r.PAY_PERIOD}`,'Select Run'); populateSelect('ps-employee_id',e,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`,'Select Employee'); }
+  if(key==='asset') { const c=await api('GET','/asset-categories'); populateSelect('asset-category_id',c,'CATEGORY_ID','CATEGORY_NAME','Select Category'); }
+  if(key==='aa') {
+    const [a,e]=await Promise.all([api('GET','/assets'),api('GET','/employees')]);
+    const avail=a.filter(x=>x.STATUS==='AVAILABLE');
+    populateSelect('aa-asset_id',avail,'ASSET_ID',r=>`${r.ASSET_TAG} - ${r.ASSET_NAME}`,'Select Asset');
+    populateSelect('aa-employee_id',e,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`,'Select Employee');
+    populateSelect('aa-assigned_by',e,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`,'Select Employee');
+  }
+}
+function clearForm(key) {
+  document.querySelectorAll(`#modal-${key} input, #modal-${key} textarea`).forEach(el=>{ if(el.type!='submit') el.value=''; });
+}
+async function editEmployee(id) {
+  await openModal('emp');
+  editId = id;
+  const e = empList.find(x=>x.EMPLOYEE_ID==id);
+  if(!e) return;
+  document.getElementById('emp-modal-title').textContent = 'Edit Employee';
+  ['emp_code','first_name','last_name','national_id','email','phone','gender','employment_type','status'].forEach(f=>{
+    const el=document.getElementById('emp-'+f); if(el) el.value=e[f.toUpperCase()]||'';
+  });
+  ['date_of_birth','hire_date'].forEach(f=>{ const el=document.getElementById('emp-'+f); if(el&&e[f.toUpperCase()]) el.value=e[f.toUpperCase()].split('T')[0]; });
+  ['dept_id','position_id','manager_id'].forEach(f=>{ const el=document.getElementById('emp-'+f); if(el) el.value=e[f.toUpperCase()]||''; });
+}
+async function saveEmployee() {
+  const body = {};
+  ['emp_code','first_name','last_name','national_id','email','phone','date_of_birth','gender','hire_date','employment_type','status'].forEach(f=>{
+    body[f] = document.getElementById('emp-'+f).value||null;
+  });
+  ['dept_id','position_id','manager_id'].forEach(f=>{ body[f]=document.getElementById('emp-'+f).value||null; });
+  const r = editId ? await api('PUT',`/employees/${editId}`,body) : await api('POST','/employees',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert(editId?'Employee updated!':'Employee added!');
+  closeModal('emp'); loadEmployees();
+}
+async function delEmployee(id) {
+  if(!confirm('Delete employee?')) return;
+  const r = await api('DELETE',`/employees/${id}`);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Deleted!'); loadEmployees();
+}
+
+// ====== DEPARTMENTS ======
+async function loadDepartments() {
+  const data = await api('GET','/departments');
+  deptList = data;
+  const tb = document.querySelector('#dept-table tbody');
+  tb.innerHTML = data.map(d=>`<tr>
+    <td>${d.DEPT_CODE}</td><td>${d.DEPT_NAME}</td><td>${d.MANAGER_NAME||'-'}</td>
+    <td>${fmtDate(d.CREATED_AT)}</td>
+    <td><button class="btn btn-warning btn-sm" onclick="editDept(${d.DEPT_ID})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="delDept(${d.DEPT_ID})">Del</button></td></tr>`).join('');
+}
+async function editDept(id) {
+  await openModal('dept');
+  editId=id;
+  const d=deptList.find(x=>x.DEPT_ID==id);
+  if(!d) return;
+  document.getElementById('dept-dept_code').value=d.DEPT_CODE;
+  document.getElementById('dept-dept_name').value=d.DEPT_NAME;
+  document.getElementById('dept-parent_dept_id').value=d.PARENT_DEPT_ID||'';
+  document.getElementById('dept-manager_id').value=d.MANAGER_ID||'';
+}
+async function saveDept() {
+  const body={dept_code:document.getElementById('dept-dept_code').value,dept_name:document.getElementById('dept-dept_name').value,
+    parent_dept_id:document.getElementById('dept-parent_dept_id').value||null,manager_id:document.getElementById('dept-manager_id').value||null};
+  const r=editId?await api('PUT',`/departments/${editId}`,body):await api('POST','/departments',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Saved!'); closeModal('dept'); loadDepartments();
+}
+async function delDept(id) {
+  if(!confirm('Delete department?')) return;
+  const r=await api('DELETE',`/departments/${id}`);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Deleted!'); loadDepartments();
+}
+
+// ====== JOB POSITIONS ======
+async function loadPositions() {
+  const data=await api('GET','/job-positions');
+  posList=data;
+  const tb=document.querySelector('#pos-table tbody');
+  tb.innerHTML=data.map(p=>`<tr>
+    <td>${p.POSITION_CODE}</td><td>${p.TITLE}</td><td><span class="badge badge-info">${p.JOB_LEVEL}</span></td>
+    <td>${fmtMoney(p.MIN_SALARY)}</td><td>${fmtMoney(p.MAX_SALARY)}</td>
+    <td><button class="btn btn-warning btn-sm" onclick="editPosition(${p.POSITION_ID})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="delPosition(${p.POSITION_ID})">Del</button></td></tr>`).join('');
+}
+async function editPosition(id) {
+  await openModal('pos');
+  editId=id;
+  const p=posList.find(x=>x.POSITION_ID==id);
+  document.getElementById('pos-position_code').value=p.POSITION_CODE;
+  document.getElementById('pos-title').value=p.TITLE;
+  document.getElementById('pos-job_level').value=p.JOB_LEVEL;
+  document.getElementById('pos-min_salary').value=p.MIN_SALARY;
+  document.getElementById('pos-max_salary').value=p.MAX_SALARY;
+}
+async function savePosition() {
+  const body={position_code:document.getElementById('pos-position_code').value,title:document.getElementById('pos-title').value,
+    job_level:document.getElementById('pos-job_level').value,min_salary:document.getElementById('pos-min_salary').value,
+    max_salary:document.getElementById('pos-max_salary').value};
+  const r=editId?await api('PUT',`/job-positions/${editId}`,body):await api('POST','/job-positions',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Saved!'); closeModal('pos'); loadPositions();
+}
+async function delPosition(id) {
+  if(!confirm('Delete?')) return;
+  const r=await api('DELETE',`/job-positions/${id}`);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Deleted!'); loadPositions();
+}
+
+// ====== DOCUMENTS ======
+async function loadDocuments() {
+  const emps=await api('GET','/employees');
+  populateSelect('doc-filter-emp',emps,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`);
+  const eid=document.getElementById('doc-filter-emp').value;
+  const data=await api('GET','/documents'+(eid?`?employee_id=${eid}`:''));
+  const tb=document.querySelector('#doc-table tbody');
+  tb.innerHTML=data.map(d=>`<tr>
+    <td>${d.EMP_NAME}</td><td>${d.DOC_TYPE}</td><td>${d.DOC_NUMBER||'-'}</td>
+    <td>${fmtDate(d.ISSUE_DATE)}</td><td>${fmtDate(d.EXPIRY_DATE)}</td>
+    <td><button class="btn btn-danger btn-sm" onclick="delDoc(${d.DOC_ID})">Del</button></td></tr>`).join('');
+}
+async function saveDocument() {
+  const body={employee_id:document.getElementById('doc-employee_id').value,doc_type:document.getElementById('doc-doc_type').value,
+    doc_number:document.getElementById('doc-doc_number').value,issue_date:document.getElementById('doc-issue_date').value,
+    expiry_date:document.getElementById('doc-expiry_date').value,file_url:document.getElementById('doc-file_url').value};
+  const r=await api('POST','/documents',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Document added!'); closeModal('doc'); loadDocuments();
+}
+async function delDoc(id) {
+  if(!confirm('Delete?')) return;
+  await api('DELETE',`/documents/${id}`);
+  showAlert('Deleted!'); loadDocuments();
+}
+
+// ====== ROLES ======
+async function loadRoles() {
+  const data=await api('GET','/roles'); roleList=data;
+  const tb=document.querySelector('#role-table tbody');
+  tb.innerHTML=data.map(r=>`<tr><td>${r.ROLE_ID}</td><td>${r.ROLE_NAME}</td><td>${r.DESCRIPTION||'-'}</td>
+    <td><button class="btn btn-warning btn-sm" onclick="editRole(${r.ROLE_ID})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="delRole(${r.ROLE_ID})">Del</button></td></tr>`).join('');
+}
+async function editRole(id) {
+  await openModal('role'); editId=id;
+  const r=roleList.find(x=>x.ROLE_ID==id);
+  document.getElementById('role-role_name').value=r.ROLE_NAME;
+  document.getElementById('role-description').value=r.DESCRIPTION||'';
+}
+async function saveRole() {
+  const body={role_name:document.getElementById('role-role_name').value,description:document.getElementById('role-description').value};
+  const r=editId?await api('PUT',`/roles/${editId}`,body):await api('POST','/roles',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Saved!'); closeModal('role'); loadRoles();
+}
+async function delRole(id) {
+  if(!confirm('Delete?')) return;
+  const r=await api('DELETE',`/roles/${id}`);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Deleted!'); loadRoles();
+}
+
+// ====== PERMISSIONS ======
+async function loadPermissions() {
+  const data=await api('GET','/permissions'); permList=data;
+  const tb=document.querySelector('#perm-table tbody');
+  tb.innerHTML=data.map(p=>`<tr><td>${p.PERM_ID}</td><td>${p.RESOURCE}</td><td>${p.ACTION}</td>
+    <td><button class="btn btn-warning btn-sm" onclick="editPerm(${p.PERM_ID})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="delPerm(${p.PERM_ID})">Del</button></td></tr>`).join('');
+}
+async function editPerm(id) {
+  await openModal('perm'); editId=id;
+  const p=permList.find(x=>x.PERM_ID==id);
+  document.getElementById('perm-resource').value=p.RESOURCE;
+  document.getElementById('perm-action').value=p.ACTION;
+}
+async function savePermission() {
+  const body={resource:document.getElementById('perm-resource').value,action:document.getElementById('perm-action').value};
+  const r=editId?await api('PUT',`/permissions/${editId}`,body):await api('POST','/permissions',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Saved!'); closeModal('perm'); loadPermissions();
+}
+async function delPerm(id) {
+  if(!confirm('Delete?')) return;
+  await api('DELETE',`/permissions/${id}`);
+  showAlert('Deleted!'); loadPermissions();
+}
+
+// ====== ROLE PERMISSIONS ======
+async function loadRolePermissions() {
+  const data=await api('GET','/role-permissions');
+  const tb=document.querySelector('#rp-table tbody');
+  tb.innerHTML=data.map(r=>`<tr><td>${r.ROLE_NAME}</td><td>${r.RESOURCE}</td><td>${r.ACTION}</td>
+    <td><button class="btn btn-danger btn-sm" onclick="delRolePerm(${r.ROLE_ID},${r.PERM_ID})">Remove</button></td></tr>`).join('');
+}
+async function saveRolePermission() {
+  const body={role_id:document.getElementById('rp-role_id').value,perm_id:document.getElementById('rp-perm_id').value};
+  const r=await api('POST','/role-permissions',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Assigned!'); closeModal('rp'); loadRolePermissions();
+}
+async function delRolePerm(role_id,perm_id) {
+  if(!confirm('Remove?')) return;
+  await api('DELETE','/role-permissions',{role_id,perm_id});
+  showAlert('Removed!'); loadRolePermissions();
+}
+
+// ====== USER ACCOUNTS ======
+async function loadUserAccounts() {
+  const data=await api('GET','/user-accounts'); uaList=data;
+  const tb=document.querySelector('#ua-table tbody');
+  tb.innerHTML=data.map(u=>`<tr>
+    <td>${u.USERNAME}</td><td>${u.EMP_NAME}</td>
+    <td>${u.IS_ACTIVE?'<span class="badge badge-success">Yes</span>':'<span class="badge badge-danger">No</span>'}</td>
+    <td>${u.LAST_LOGIN?fmtDate(u.LAST_LOGIN):'-'}</td>
+    <td><button class="btn btn-warning btn-sm" onclick="editUA(${u.USER_ID})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="delUA(${u.USER_ID})">Del</button></td></tr>`).join('');
+}
+async function editUA(id) {
+  await openModal('ua'); editId=id;
+  const u=uaList.find(x=>x.USER_ID==id);
+  document.getElementById('ua-employee_id').value=u.EMPLOYEE_ID;
+  document.getElementById('ua-username').value=u.USERNAME;
+  document.getElementById('ua-is_active').value=u.IS_ACTIVE;
+}
+async function saveUserAccount() {
+  const body={employee_id:document.getElementById('ua-employee_id').value,username:document.getElementById('ua-username').value,
+    password:document.getElementById('ua-password').value,is_active:document.getElementById('ua-is_active').value};
+  const r=editId?await api('PUT',`/user-accounts/${editId}`,body):await api('POST','/user-accounts',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Saved!'); closeModal('ua'); loadUserAccounts();
+}
+async function delUA(id) {
+  if(!confirm('Delete?')) return;
+  await api('DELETE',`/user-accounts/${id}`);
+  showAlert('Deleted!'); loadUserAccounts();
+}
+
+// ====== USER ROLES ======
+async function loadUserRoles() {
+  const data=await api('GET','/user-roles');
+  const tb=document.querySelector('#ur-table tbody');
+  tb.innerHTML=data.map(r=>`<tr><td>${r.USERNAME}</td><td>${r.ROLE_NAME}</td>
+    <td><button class="btn btn-danger btn-sm" onclick="delUR(${r.USER_ID},${r.ROLE_ID})">Remove</button></td></tr>`).join('');
+}
+async function saveUserRole() {
+  const body={user_id:document.getElementById('ur-user_id').value,role_id:document.getElementById('ur-role_id').value};
+  const r=await api('POST','/user-roles',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Assigned!'); closeModal('ur'); loadUserRoles();
+}
+async function delUR(user_id,role_id) {
+  if(!confirm('Remove?')) return;
+  await api('DELETE','/user-roles',{user_id,role_id});
+  showAlert('Removed!'); loadUserRoles();
+}
+
+// ====== SHIFTS ======
+async function loadShifts() {
+  const data=await api('GET','/shifts'); shiftList=data;
+  const tb=document.querySelector('#shift-table tbody');
+  tb.innerHTML=data.map(s=>`<tr>
+    <td>${s.SHIFT_NAME}</td><td>${s.START_TIME}</td><td>${s.END_TIME}</td><td>${s.BREAK_MINS}</td>
+    <td><button class="btn btn-warning btn-sm" onclick="editShift(${s.SHIFT_ID})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="delShift(${s.SHIFT_ID})">Del</button></td></tr>`).join('');
+}
+async function editShift(id) {
+  await openModal('shift'); editId=id;
+  const s=shiftList.find(x=>x.SHIFT_ID==id);
+  document.getElementById('shift-shift_name').value=s.SHIFT_NAME;
+  document.getElementById('shift-start_time').value=s.START_TIME;
+  document.getElementById('shift-end_time').value=s.END_TIME;
+  document.getElementById('shift-break_mins').value=s.BREAK_MINS;
+}
+async function saveShift() {
+  const body={shift_name:document.getElementById('shift-shift_name').value,start_time:document.getElementById('shift-start_time').value,
+    end_time:document.getElementById('shift-end_time').value,break_mins:document.getElementById('shift-break_mins').value};
+  const r=editId?await api('PUT',`/shifts/${editId}`,body):await api('POST','/shifts',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Saved!'); closeModal('shift'); loadShifts();
+}
+async function delShift(id) {
+  if(!confirm('Delete?')) return;
+  await api('DELETE',`/shifts/${id}`);
+  showAlert('Deleted!'); loadShifts();
+}
+
+// ====== ATTENDANCE ======
+async function loadAttendance() {
+  const [emps,shifts]=await Promise.all([api('GET','/employees'),api('GET','/shifts')]);
+  populateSelect('att-filter-emp',emps,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`);
+  populateSelect('att-ci-emp',emps,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`,'Select Employee');
+  populateSelect('att-ci-shift',shifts,'SHIFT_ID','SHIFT_NAME');
+  const eid=document.getElementById('att-filter-emp').value;
+  const month=document.getElementById('att-filter-month').value;
+  let url='/attendance';
+  const params=[];
+  if(eid) params.push(`employee_id=${eid}`);
+  if(month) params.push(`month=${month}`);
+  if(params.length) url+='?'+params.join('&');
+  const data=await api('GET',url);
+  const tb=document.querySelector('#att-table tbody');
+  tb.innerHTML=data.map(a=>`<tr>
+    <td>${a.EMP_NAME}</td>
+    <td>${a.WORK_DATE?a.WORK_DATE.split('T')[0]:'-'}</td>
+    <td>${a.SHIFT_NAME||'-'}</td>
+    <td>${a.CHECK_IN?new Date(a.CHECK_IN).toLocaleTimeString():'-'}</td>
+    <td>${a.CHECK_OUT?new Date(a.CHECK_OUT).toLocaleTimeString():'-'}</td>
+    <td>${a.WORKED_MINS?Math.round(a.WORKED_MINS/60*10)/10+'h':'-'}</td>
+    <td>${badge(a.STATUS,statusMap)}</td>
+    <td><button class="btn btn-danger btn-sm" onclick="delAtt(${a.RECORD_ID})">Del</button></td></tr>`).join('');
+}
+async function doCheckin() {
+  const employee_id=document.getElementById('att-ci-emp').value;
+  const shift_id=document.getElementById('att-ci-shift').value;
+  if(!employee_id) return showAlert('Select an employee','danger');
+  const r=await api('POST','/attendance/checkin',{employee_id,shift_id:shift_id||null,source:'MANUAL'});
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert(r.message||'Checked in!'); loadAttendance();
+}
+async function doCheckout() {
+  const employee_id=document.getElementById('att-ci-emp').value;
+  if(!employee_id) return showAlert('Select an employee','danger');
+  const r=await api('POST','/attendance/checkout',{employee_id});
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert(r.message||'Checked out!'); loadAttendance();
+}
+async function saveAttendance() {
+  const body={employee_id:document.getElementById('att-employee_id').value,shift_id:document.getElementById('att-shift_id').value||null,
+    work_date:document.getElementById('att-work_date').value,check_in:document.getElementById('att-check_in').value||null,
+    check_out:document.getElementById('att-check_out').value||null,status:document.getElementById('att-status').value,
+    source:document.getElementById('att-source').value,notes:document.getElementById('att-notes').value};
+  const r=await api('POST','/attendance',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Saved!'); closeModal('att'); loadAttendance();
+}
+async function delAtt(id) {
+  if(!confirm('Delete?')) return;
+  await api('DELETE',`/attendance/${id}`);
+  showAlert('Deleted!'); loadAttendance();
+}
+
+// ====== LEAVE TYPES ======
+async function loadLeaveTypes() {
+  const data=await api('GET','/leave-types'); ltList=data;
+  const tb=document.querySelector('#lt-table tbody');
+  tb.innerHTML=data.map(l=>`<tr>
+    <td>${l.TYPE_CODE}</td><td>${l.TYPE_NAME}</td><td>${l.MAX_DAYS_YEAR}</td>
+    <td>${l.IS_PAID?'Yes':'No'}</td><td>${l.CARRY_FORWARD?'Yes':'No'}</td>
+    <td><button class="btn btn-warning btn-sm" onclick="editLT(${l.LEAVE_TYPE_ID})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="delLT(${l.LEAVE_TYPE_ID})">Del</button></td></tr>`).join('');
+}
+async function editLT(id) {
+  await openModal('lt'); editId=id;
+  const l=ltList.find(x=>x.LEAVE_TYPE_ID==id);
+  document.getElementById('lt-type_code').value=l.TYPE_CODE;
+  document.getElementById('lt-type_name').value=l.TYPE_NAME;
+  document.getElementById('lt-max_days_year').value=l.MAX_DAYS_YEAR;
+  document.getElementById('lt-is_paid').value=l.IS_PAID;
+  document.getElementById('lt-carry_forward').value=l.CARRY_FORWARD;
+}
+async function saveLeaveType() {
+  const body={type_code:document.getElementById('lt-type_code').value,type_name:document.getElementById('lt-type_name').value,
+    max_days_year:document.getElementById('lt-max_days_year').value,is_paid:document.getElementById('lt-is_paid').value,
+    carry_forward:document.getElementById('lt-carry_forward').value};
+  const r=editId?await api('PUT',`/leave-types/${editId}`,body):await api('POST','/leave-types',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Saved!'); closeModal('lt'); loadLeaveTypes();
+}
+async function delLT(id) {
+  if(!confirm('Delete?')) return;
+  await api('DELETE',`/leave-types/${id}`);
+  showAlert('Deleted!'); loadLeaveTypes();
+}
+
+// ====== LEAVE BALANCES ======
+async function loadLeaveBalances() {
+  const emps=await api('GET','/employees');
+  populateSelect('lb-filter-emp',emps,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`);
+  const eid=document.getElementById('lb-filter-emp').value;
+  const yr=document.getElementById('lb-filter-year').value;
+  let url='/leave-balances';
+  const params=[];
+  if(eid) params.push(`employee_id=${eid}`);
+  if(yr) params.push(`fiscal_year=${yr}`);
+  if(params.length) url+='?'+params.join('&');
+  const data=await api('GET',url);
+  const tb=document.querySelector('#lb-table tbody');
+  tb.innerHTML=data.map(b=>`<tr>
+    <td>${b.EMP_NAME}</td><td>${b.TYPE_NAME}</td><td>${b.FISCAL_YEAR}</td>
+    <td>${b.ENTITLED_DAYS}</td><td>${b.USED_DAYS}</td><td>${b.PENDING_DAYS}</td>
+    <td><strong>${b.BALANCE_DAYS}</strong></td>
+    <td><button class="btn btn-danger btn-sm" onclick="delLB(${b.BALANCE_ID})">Del</button></td></tr>`).join('');
+}
+async function saveLeaveBalance() {
+  const body={employee_id:document.getElementById('lb-employee_id').value,leave_type_id:document.getElementById('lb-leave_type_id').value,
+    fiscal_year:document.getElementById('lb-fiscal_year').value,entitled_days:document.getElementById('lb-entitled_days').value};
+  const r=await api('POST','/leave-balances',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Saved!'); closeModal('lb'); loadLeaveBalances();
+}
+async function delLB(id) {
+  if(!confirm('Delete?')) return;
+  await api('DELETE',`/leave-balances/${id}`);
+  showAlert('Deleted!'); loadLeaveBalances();
+}
+
+// ====== LEAVE REQUESTS ======
+async function loadLeaveRequests() {
+  const status=document.getElementById('lr-filter-status').value;
+  const data=await api('GET','/leave-requests'+(status?`?status=${status}`:''));
+  const tb=document.querySelector('#lr-table tbody');
+  tb.innerHTML=data.map(r=>`<tr>
+    <td>${r.EMP_NAME}</td><td>${r.TYPE_NAME}</td>
+    <td>${fmtDate(r.START_DATE)}</td><td>${fmtDate(r.END_DATE)}</td>
+    <td>${r.TOTAL_DAYS}</td><td>${r.REASON||'-'}</td>
+    <td>${badge(r.STATUS,statusMap)}</td>
+    <td>
+      ${r.STATUS==='PENDING'?`<button class="btn btn-success btn-sm" onclick="actionLR(${r.REQUEST_ID},'APPROVED')">✓</button>
+        <button class="btn btn-danger btn-sm" onclick="actionLR(${r.REQUEST_ID},'REJECTED')">✗</button>`:''}
+      <button class="btn btn-danger btn-sm" onclick="delLR(${r.REQUEST_ID})">Del</button>
+    </td></tr>`).join('');
+}
+async function saveLeaveRequest() {
+  const body={employee_id:document.getElementById('lr-employee_id').value,leave_type_id:document.getElementById('lr-leave_type_id').value,
+    start_date:document.getElementById('lr-start_date').value,end_date:document.getElementById('lr-end_date').value,
+    total_days:document.getElementById('lr-total_days').value,reason:document.getElementById('lr-reason').value};
+  const r=await api('POST','/leave-requests',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Request submitted!'); closeModal('lr'); loadLeaveRequests();
+}
+async function actionLR(id,action) {
+  const approver=prompt(`${action} - Enter approver employee ID (optional):`);
+  const r=await api('PUT',`/leave-requests/${id}/action`,{action,approver_id:approver||null});
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert(r.message||'Done!'); loadLeaveRequests();
+}
+async function delLR(id) {
+  if(!confirm('Delete?')) return;
+  await api('DELETE',`/leave-requests/${id}`);
+  showAlert('Deleted!'); loadLeaveRequests();
+}
+
+// ====== SALARY STRUCTURES ======
+async function loadSalaryStructures() {
+  const emps=await api('GET','/employees');
+  populateSelect('ss-filter-emp',emps,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`);
+  const eid=document.getElementById('ss-filter-emp').value;
+  const data=await api('GET','/salary-structures'+(eid?`?employee_id=${eid}`:''));
+  const tb=document.querySelector('#ss-table tbody');
+  tb.innerHTML=data.map(s=>`<tr>
+    <td>${s.EMP_NAME}</td><td>${fmtDate(s.EFFECTIVE_DATE)}</td>
+    <td>${fmtMoney(s.BASIC_SALARY)}</td><td>${fmtMoney(s.HRA)}</td>
+    <td>${fmtMoney(s.TRANSPORT_ALL)}</td><td>${fmtMoney(s.MEDICAL_ALL)}</td>
+    <td><strong>${fmtMoney(s.GROSS_SALARY)}</strong></td>
+    <td>${s.IS_CURRENT?'<span class="badge badge-success">Yes</span>':'<span class="badge badge-secondary">No</span>'}</td>
+    <td><button class="btn btn-danger btn-sm" onclick="delSS(${s.STRUCTURE_ID})">Del</button></td></tr>`).join('');
+}
+async function saveSalaryStructure() {
+  const body={employee_id:document.getElementById('ss-employee_id').value,effective_date:document.getElementById('ss-effective_date').value,
+    basic_salary:document.getElementById('ss-basic_salary').value,hra:document.getElementById('ss-hra').value,
+    transport_all:document.getElementById('ss-transport_all').value,medical_all:document.getElementById('ss-medical_all').value,
+    other_all:document.getElementById('ss-other_all').value,currency:document.getElementById('ss-currency').value};
+  const r=await api('POST','/salary-structures',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Saved!'); closeModal('ss'); loadSalaryStructures();
+}
+async function delSS(id) {
+  if(!confirm('Delete?')) return;
+  await api('DELETE',`/salary-structures/${id}`);
+  showAlert('Deleted!'); loadSalaryStructures();
+}
+
+// ====== PAYROLL RUNS ======
+async function loadPayrollRuns() {
+  const data=await api('GET','/payroll-runs'); prList=data;
+  const tb=document.querySelector('#pr-table tbody');
+  tb.innerHTML=data.map(r=>`<tr>
+    <td>${r.PAY_PERIOD}</td><td>${fmtDate(r.RUN_DATE)}</td>
+    <td>${badge(r.STATUS,statusMap)}</td>
+    <td>${fmtMoney(r.TOTAL_GROSS)}</td><td>${fmtMoney(r.TOTAL_DEDUCT)}</td><td>${fmtMoney(r.TOTAL_NET)}</td>
+    <td><button class="btn btn-warning btn-sm" onclick="editPR(${r.RUN_ID})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="delPR(${r.RUN_ID})">Del</button></td></tr>`).join('');
+}
+async function editPR(id) {
+  await openModal('pr'); editId=id;
+  const r=prList.find(x=>x.RUN_ID==id);
+  document.getElementById('pr-pay_period').value=r.PAY_PERIOD;
+  document.getElementById('pr-run_date').value=r.RUN_DATE?r.RUN_DATE.split('T')[0]:'';
+  document.getElementById('pr-status').value=r.STATUS;
+  document.getElementById('pr-processed_by').value=r.PROCESSED_BY||'';
+  document.getElementById('pr-notes').value=r.NOTES||'';
+}
+async function savePayrollRun() {
+  const body={pay_period:document.getElementById('pr-pay_period').value,run_date:document.getElementById('pr-run_date').value,
+    status:document.getElementById('pr-status').value,processed_by:document.getElementById('pr-processed_by').value||null,
+    notes:document.getElementById('pr-notes').value};
+  const r=editId?await api('PUT',`/payroll-runs/${editId}`,body):await api('POST','/payroll-runs',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Saved!'); closeModal('pr'); loadPayrollRuns();
+}
+async function delPR(id) {
+  if(!confirm('Delete?')) return;
+  await api('DELETE',`/payroll-runs/${id}`);
+  showAlert('Deleted!'); loadPayrollRuns();
+}
+
+// ====== PAYSLIPS ======
+async function loadPayslips() {
+  const [runs,emps]=await Promise.all([api('GET','/payroll-runs'),api('GET','/employees')]);
+  populateSelect('ps-filter-run',runs,'RUN_ID',r=>r.PAY_PERIOD);
+  populateSelect('ps-filter-emp',emps,'EMPLOYEE_ID',r=>`${r.FIRST_NAME} ${r.LAST_NAME}`);
+  const run_id=document.getElementById('ps-filter-run').value;
+  const eid=document.getElementById('ps-filter-emp').value;
+  let url='/payslips'; const params=[];
+  if(run_id) params.push(`run_id=${run_id}`);
+  if(eid) params.push(`employee_id=${eid}`);
+  if(params.length) url+='?'+params.join('&');
+  const data=await api('GET',url);
+  const tb=document.querySelector('#ps-table tbody');
+  tb.innerHTML=data.map(p=>`<tr>
+    <td>${p.PAY_PERIOD}</td><td>${p.EMP_NAME}</td>
+    <td>${fmtMoney(p.BASIC_SALARY)}</td><td>${fmtMoney(p.GROSS_PAY)}</td>
+    <td>${fmtMoney(p.TOTAL_DEDUCTIONS)}</td><td><strong>${fmtMoney(p.NET_PAY)}</strong></td>
+    <td><button class="btn btn-danger btn-sm" onclick="delPS(${p.PAYSLIP_ID})">Del</button></td></tr>`).join('');
+}
+async function savePayslip() {
+  const body={run_id:document.getElementById('ps-run_id').value,employee_id:document.getElementById('ps-employee_id').value,
+    basic_salary:document.getElementById('ps-basic_salary').value,total_allowances:document.getElementById('ps-total_allowances').value,
+    overtime_pay:document.getElementById('ps-overtime_pay').value,gross_pay:document.getElementById('ps-gross_pay').value,
+    income_tax:document.getElementById('ps-income_tax').value,provident_fund:document.getElementById('ps-provident_fund').value,
+    other_deductions:document.getElementById('ps-other_deductions').value,total_deductions:document.getElementById('ps-total_deductions').value,
+    net_pay:document.getElementById('ps-net_pay').value};
+  const r=await api('POST','/payslips',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Saved!'); closeModal('ps'); loadPayslips();
+}
+async function delPS(id) {
+  if(!confirm('Delete?')) return;
+  await api('DELETE',`/payslips/${id}`);
+  showAlert('Deleted!'); loadPayslips();
+}
+
+// ====== ASSET CATEGORIES ======
+async function loadAssetCategories() {
+  const data=await api('GET','/asset-categories'); acList=data;
+  const tb=document.querySelector('#ac-table tbody');
+  tb.innerHTML=data.map(c=>`<tr>
+    <td>${c.CATEGORY_NAME}</td><td>${c.DEPRECIATION_RATE}%</td>
+    <td><button class="btn btn-warning btn-sm" onclick="editAC(${c.CATEGORY_ID})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="delAC(${c.CATEGORY_ID})">Del</button></td></tr>`).join('');
+}
+async function editAC(id) {
+  await openModal('ac'); editId=id;
+  const c=acList.find(x=>x.CATEGORY_ID==id);
+  document.getElementById('ac-category_name').value=c.CATEGORY_NAME;
+  document.getElementById('ac-depreciation_rate').value=c.DEPRECIATION_RATE;
+}
+async function saveAssetCategory() {
+  const body={category_name:document.getElementById('ac-category_name').value,depreciation_rate:document.getElementById('ac-depreciation_rate').value};
+  const r=editId?await api('PUT',`/asset-categories/${editId}`,body):await api('POST','/asset-categories',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Saved!'); closeModal('ac'); loadAssetCategories();
+}
+async function delAC(id) {
+  if(!confirm('Delete?')) return;
+  await api('DELETE',`/asset-categories/${id}`);
+  showAlert('Deleted!'); loadAssetCategories();
+}
+
+// ====== ASSETS ======
+async function loadAssets() {
+  const data=await api('GET','/assets'); assetList=data;
+  const tb=document.querySelector('#asset-table tbody');
+  tb.innerHTML=data.map(a=>`<tr>
+    <td>${a.ASSET_TAG}</td><td>${a.ASSET_NAME}</td><td>${a.CATEGORY_NAME}</td>
+    <td><span class="badge badge-info">${a.CONDITION}</span></td>
+    <td>${badge(a.STATUS,statusMap)}</td><td>${a.LOCATION||'-'}</td>
+    <td><button class="btn btn-warning btn-sm" onclick="editAsset(${a.ASSET_ID})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="delAsset(${a.ASSET_ID})">Del</button></td></tr>`).join('');
+}
+async function editAsset(id) {
+  await openModal('asset'); editId=id;
+  const a=assetList.find(x=>x.ASSET_ID==id);
+  document.getElementById('asset-asset_tag').value=a.ASSET_TAG;
+  document.getElementById('asset-asset_name').value=a.ASSET_NAME;
+  document.getElementById('asset-category_id').value=a.CATEGORY_ID;
+  document.getElementById('asset-serial_number').value=a.SERIAL_NUMBER||'';
+  document.getElementById('asset-purchase_date').value=a.PURCHASE_DATE?a.PURCHASE_DATE.split('T')[0]:'';
+  document.getElementById('asset-purchase_cost').value=a.PURCHASE_COST||'';
+  document.getElementById('asset-condition').value=a.CONDITION;
+  document.getElementById('asset-status').value=a.STATUS;
+  document.getElementById('asset-location').value=a.LOCATION||'';
+}
+async function saveAsset() {
+  const body={category_id:document.getElementById('asset-category_id').value,asset_tag:document.getElementById('asset-asset_tag').value,
+    asset_name:document.getElementById('asset-asset_name').value,serial_number:document.getElementById('asset-serial_number').value,
+    purchase_date:document.getElementById('asset-purchase_date').value,purchase_cost:document.getElementById('asset-purchase_cost').value,
+    condition:document.getElementById('asset-condition').value,status:document.getElementById('asset-status').value,
+    location:document.getElementById('asset-location').value};
+  const r=editId?await api('PUT',`/assets/${editId}`,body):await api('POST','/assets',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Saved!'); closeModal('asset'); loadAssets();
+}
+async function delAsset(id) {
+  if(!confirm('Delete?')) return;
+  await api('DELETE',`/assets/${id}`);
+  showAlert('Deleted!'); loadAssets();
+}
+
+// ====== ASSET ASSIGNMENTS ======
+async function loadAssetAssignments() {
+  const data=await api('GET','/asset-assignments');
+  const tb=document.querySelector('#aa-table tbody');
+  tb.innerHTML=data.map(a=>`<tr>
+    <td>${a.ASSET_TAG} - ${a.ASSET_NAME}</td><td>${a.EMP_NAME}</td><td>${a.ASSIGNED_BY_NAME}</td>
+    <td>${fmtDate(a.ASSIGNED_DATE)}</td>
+    <td>${badge(a.STATUS,statusMap)}</td>
+    <td>
+      ${a.STATUS==='ACTIVE'?`<button class="btn btn-info btn-sm" onclick="returnAsset(${a.ASSIGNMENT_ID})">Return</button>`:''}
+      <button class="btn btn-danger btn-sm" onclick="delAA(${a.ASSIGNMENT_ID})">Del</button>
+    </td></tr>`).join('');
+}
+async function saveAssetAssignment() {
+  const body={asset_id:document.getElementById('aa-asset_id').value,employee_id:document.getElementById('aa-employee_id').value,
+    assigned_by:document.getElementById('aa-assigned_by').value,assigned_date:document.getElementById('aa-assigned_date').value,
+    expected_return:document.getElementById('aa-expected_return').value||null,condition_out:document.getElementById('aa-condition_out').value,
+    notes:document.getElementById('aa-notes').value};
+  const r=await api('POST','/asset-assignments',body);
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Asset assigned!'); closeModal('aa'); loadAssetAssignments();
+}
+async function returnAsset(id) {
+  const cond=prompt('Condition on return? (NEW/GOOD/FAIR/POOR/DAMAGED)','GOOD');
+  const r=await api('PUT',`/asset-assignments/${id}/return`,{return_date:new Date().toISOString().split('T')[0],condition_in:cond||'GOOD'});
+  if(r.error) return showAlert(r.error,'danger');
+  showAlert('Asset returned!'); loadAssetAssignments();
+}
+async function delAA(id) {
+  if(!confirm('Delete?')) return;
+  await api('DELETE',`/asset-assignments/${id}`);
+  showAlert('Deleted!'); loadAssetAssignments();
+}
+
+// Initialize default month for attendance filter
+document.getElementById('att-filter-month').value = new Date().toISOString().slice(0,7);
+
+// Load dashboard on start
+loadDashboard();
+</script>
+</body>
+</html>
