@@ -1,5 +1,7 @@
 const router = require('express').Router();
 const db = require('../db');
+const { deleteOrder } = require('../Helper');
+const { getNextId, generateCode } = require('../autoIdHelper');
 
 router.get('/', async (_, res) => {
   try {
@@ -9,23 +11,25 @@ router.get('/', async (_, res) => {
 });
 
 router.post('/', async (req, res) => {
-  const {type_code,type_name,max_days_year,is_paid,carry_forward} = req.body;
+  const {type_name,max_days_year,is_paid,carry_forward} = req.body;
   try {
-    const r = await db.query(
-      `INSERT INTO leave_types(type_code,type_name,max_days_year,is_paid,carry_forward)
-       VALUES(:1,:2,:3,:4,:5) RETURNING leave_type_id INTO :6`,
-      [type_code,type_name,max_days_year,is_paid??1,carry_forward??0,{type:'NUMBER',dir:3003}]
+    const { code } = await generateCode('leaveTypes');
+    const newId = await getNextId('seq_leave_types');
+    await db.query(
+      `INSERT INTO leave_types(leave_type_id,type_code,type_name,max_days_year,is_paid,carry_forward)
+       VALUES(:1,:2,:3,:4,:5,:6)`,
+      [newId, code, type_name, max_days_year ? Number(max_days_year) : null, is_paid !== undefined ? Number(is_paid) : 1, carry_forward !== undefined ? Number(carry_forward) : 0]
     );
-    res.json({success:true, id: r.outBinds[0][0]});
+    res.json({success:true, id: newId, type_code: code});
   } catch(e){ res.status(500).json({error:e.message}); }
 });
 
 router.put('/:id', async (req, res) => {
-  const {type_code,type_name,max_days_year,is_paid,carry_forward} = req.body;
+  const {type_name,max_days_year,is_paid,carry_forward} = req.body;
   try {
     await db.query(
-      `UPDATE leave_types SET type_code=:1,type_name=:2,max_days_year=:3,is_paid=:4,carry_forward=:5 WHERE leave_type_id=:6`,
-      [type_code,type_name,max_days_year,is_paid,carry_forward,req.params.id]
+      `UPDATE leave_types SET type_name=:1,max_days_year=:2,is_paid=:3,carry_forward=:4 WHERE leave_type_id=:5`,
+      [type_name, max_days_year ? Number(max_days_year) : null, is_paid !== undefined ? Number(is_paid) : 1, carry_forward !== undefined ? Number(carry_forward) : 0, req.params.id]
     );
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
@@ -33,7 +37,7 @@ router.put('/:id', async (req, res) => {
 
 router.delete('/:id', async (req, res) => {
   try {
-    await db.query('DELETE FROM leave_types WHERE leave_type_id=:1',[req.params.id]);
+    await deleteOrder.leaveTypes(req.params.id);
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
 });

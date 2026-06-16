@@ -1,5 +1,7 @@
 const router = require('express').Router();
 const db = require('../db');
+const { deleteOrder, getNextId } = require('../Helper');
+
 
 router.get('/', async (req, res) => {
   try {
@@ -19,7 +21,7 @@ router.post('/', async (req, res) => {
     const r = await db.query(
       `INSERT INTO employee_documents(employee_id,doc_type,doc_number,issue_date,expiry_date,file_url)
        VALUES(:1,:2,:3,TO_DATE(:4,'YYYY-MM-DD'),TO_DATE(:5,'YYYY-MM-DD'),:6) RETURNING doc_id INTO :7`,
-      [employee_id,doc_type,doc_number||null,issue_date||null,expiry_date||null,file_url||null,{type:'NUMBER',dir:3003}]
+      [employee_id ? Number(employee_id) : null,doc_type,doc_number||null,issue_date||null,expiry_date||null,file_url||null,{dir: 3003, type: 2002}]
     );
     res.json({success:true, id: r.outBinds[0][0]});
   } catch(e){ res.status(500).json({error:e.message}); }
@@ -38,7 +40,7 @@ router.put('/:id', async (req, res) => {
 
 router.delete('/:id', async (req, res) => {
   try {
-    await db.query('DELETE FROM employee_documents WHERE doc_id=:1',[req.params.id]);
+    await deleteOrder.documents(req.params.id);
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
 });

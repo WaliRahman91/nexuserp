@@ -1,5 +1,7 @@
 const router = require('express').Router();
 const db = require('../db');
+const { deleteOrder, getNextId } = require('../Helper');
+
 
 router.get('/', async (req, res) => {
   try {
@@ -11,7 +13,7 @@ router.get('/', async (req, res) => {
                JOIN leave_types lt ON lr.leave_type_id=lt.leave_type_id
                LEFT JOIN employees a ON lr.approver_id=a.employee_id WHERE 1=1`;
     const binds = []; let i = 1;
-    if(employee_id){ sql+=` AND lr.employee_id=:${i++}`; binds.push(employee_id); }
+    if(employee_id){ sql+=` AND lr.employee_id=:${i++}`; binds.push(employee_id ? Number(employee_id) : null); }
     if(status)     { sql+=` AND lr.status=:${i++}`; binds.push(status); }
     sql+=' ORDER BY lr.created_at DESC';
     const r = await db.query(sql, binds);
@@ -26,7 +28,7 @@ router.post('/', async (req, res) => {
     const bal = await db.query(
       `SELECT balance_days FROM leave_balances
        WHERE employee_id=:1 AND leave_type_id=:2 AND fiscal_year=EXTRACT(YEAR FROM SYSDATE)`,
-      [employee_id, leave_type_id]
+      [employee_id ? Number(employee_id) : null, leave_type_id ? Number(leave_type_id) : null]
     );
     if(bal.rows.length && bal.rows[0].BALANCE_DAYS < total_days) {
       return res.status(400).json({error:`Insufficient leave balance. Available: ${bal.rows[0].BALANCE_DAYS} days`});
@@ -36,13 +38,13 @@ router.post('/', async (req, res) => {
       await db.query(
         `UPDATE leave_balances SET pending_days=pending_days+:1
          WHERE employee_id=:2 AND leave_type_id=:3 AND fiscal_year=EXTRACT(YEAR FROM SYSDATE)`,
-        [total_days, employee_id, leave_type_id]
+        [total_days ? Number(total_days) : 0, employee_id ? Number(employee_id) : null, leave_type_id ? Number(leave_type_id) : null]
       );
     }
     const r = await db.query(
       `INSERT INTO leave_requests(employee_id,leave_type_id,start_date,end_date,total_days,reason,status)
        VALUES(:1,:2,TO_DATE(:3,'YYYY-MM-DD'),TO_DATE(:4,'YYYY-MM-DD'),:5,:6,'PENDING') RETURNING request_id INTO :7`,
-      [employee_id,leave_type_id,start_date,end_date,total_days,reason||null,{type:'NUMBER',dir:3003}]
+      [employee_id ? Number(employee_id) : null,leave_type_id ? Number(leave_type_id) : null,start_date,end_date,total_days ? Number(total_days) : null,reason||null,{dir: 3003, type: 2002}]
     );
     res.json({success:true, id: r.outBinds[0][0]});
   } catch(e){ res.status(500).json({error:e.message}); }
@@ -50,7 +52,7 @@ router.post('/', async (req, res) => {
 
 // Approve / Reject
 router.put('/:id/action', async (req, res) => {
-  const {action, approver_id, approver_note} = req.body;  // action: APPROVED or REJECTED
+  const {action, approver_id, approver_note} = req.body;
   const validActions = ['APPROVED','REJECTED','CANCELLED'];
   if(!validActions.includes(action)) return res.status(400).json({error:'Invalid action'});
   try {
@@ -66,7 +68,7 @@ router.put('/:id/action', async (req, res) => {
     await db.query(
       `UPDATE leave_requests SET status=:1, approver_id=:2, approved_at=SYSTIMESTAMP, approver_note=:3
        WHERE request_id=:4`,
-      [action, approver_id||null, approver_note||null, req.params.id]
+      [action, approver_id ? Number(approver_id) : null, approver_note||null, req.params.id]
     );
 
     // Adjust balances

@@ -1,5 +1,8 @@
 const router = require('express').Router();
 const db = require('../db');
+const { deleteOrder } = require('../Helper');
+const { getNextId, generateCode } = require('../autoIdHelper');
+
 
 router.get('/', async (_, res) => {
   try {
@@ -18,23 +21,25 @@ router.get('/:id', async (req, res) => {
 });
 
 router.post('/', async (req, res) => {
-  const {dept_code,dept_name,parent_dept_id,manager_id} = req.body;
+  const {dept_name,parent_dept_id,manager_id} = req.body;
   try {
-    const r = await db.query(
-      `INSERT INTO departments(dept_code,dept_name,parent_dept_id,manager_id)
-       VALUES(:1,:2,:3,:4) RETURNING dept_id INTO :5`,
-      [dept_code,dept_name,parent_dept_id||null,manager_id||null,{type:'NUMBER',dir:3003}]
+    const { code } = await generateCode('departments');
+    const newId = await getNextId('seq_departments');
+    await db.query(
+      `INSERT INTO departments(dept_id,dept_code,dept_name,parent_dept_id,manager_id)
+       VALUES(:1,:2,:3,:4,:5)`,
+      [newId, code, dept_name, parent_dept_id ? Number(parent_dept_id) : null, manager_id ? Number(manager_id) : null]
     );
-    res.json({success:true, id: r.outBinds[0][0]});
+    res.json({success:true, id: newId, dept_code: code});
   } catch(e){ res.status(500).json({error:e.message}); }
 });
 
 router.put('/:id', async (req, res) => {
-  const {dept_code,dept_name,parent_dept_id,manager_id} = req.body;
+  const {dept_name,parent_dept_id,manager_id} = req.body;
   try {
     await db.query(
-      `UPDATE departments SET dept_code=:1,dept_name=:2,parent_dept_id=:3,manager_id=:4 WHERE dept_id=:5`,
-      [dept_code,dept_name,parent_dept_id||null,manager_id||null,req.params.id]
+      `UPDATE departments SET dept_name=:1,parent_dept_id=:2,manager_id=:3 WHERE dept_id=:4`,
+      [dept_name, parent_dept_id ? Number(parent_dept_id) : null, manager_id ? Number(manager_id) : null, req.params.id]
     );
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
@@ -42,7 +47,7 @@ router.put('/:id', async (req, res) => {
 
 router.delete('/:id', async (req, res) => {
   try {
-    await db.query('DELETE FROM departments WHERE dept_id=:1',[req.params.id]);
+    await deleteOrder.departments(req.params.id);
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
 });

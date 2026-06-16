@@ -1,5 +1,7 @@
 const router = require('express').Router();
 const db = require('../db');
+const { deleteOrder } = require('../Helper');
+
 
 router.get('/', async (_, res) => {
   try {
@@ -17,7 +19,7 @@ router.post('/', async (req, res) => {
   try {
     const r = await db.query(
       `INSERT INTO user_accounts(employee_id,username,password_hash) VALUES(:1,:2,:3) RETURNING user_id INTO :4`,
-      [employee_id, username, password_hash, {type:'NUMBER',dir:3003}]
+      [employee_id ? Number(employee_id) : null, username, password_hash, {dir: 3003, type: 2002}]
     );
     res.json({success:true, id: r.outBinds[0][0]});
   } catch(e){ res.status(500).json({error:e.message}); }
@@ -27,14 +29,14 @@ router.put('/:id', async (req, res) => {
   const {username, is_active} = req.body;
   try {
     await db.query('UPDATE user_accounts SET username=:1,is_active=:2 WHERE user_id=:3',
-      [username, is_active, req.params.id]);
+      [username, is_active !== undefined ? Number(is_active) : 1, req.params.id]);
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
 });
 
 router.delete('/:id', async (req, res) => {
   try {
-    await db.query('DELETE FROM user_accounts WHERE user_id=:1',[req.params.id]);
+    await deleteOrder.userAccounts(req.params.id);
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
 });

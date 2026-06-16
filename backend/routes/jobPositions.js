@@ -1,5 +1,8 @@
 const router = require('express').Router();
 const db = require('../db');
+const { deleteOrder } = require('../Helper');
+const { getNextId, generateCode } = require('../autoIdHelper');
+
 
 router.get('/', async (_, res) => {
   try {
@@ -9,23 +12,25 @@ router.get('/', async (_, res) => {
 });
 
 router.post('/', async (req, res) => {
-  const {position_code,title,job_level,min_salary,max_salary} = req.body;
+  const {title,job_level,min_salary,max_salary} = req.body;
   try {
-    const r = await db.query(
-      `INSERT INTO job_positions(position_code,title,job_level,min_salary,max_salary)
-       VALUES(:1,:2,:3,:4,:5) RETURNING position_id INTO :6`,
-      [position_code,title,job_level,min_salary,max_salary,{type:'NUMBER',dir:3003}]
+    const { code } = await generateCode('jobPositions');
+    const newId = await getNextId('seq_job_positions');
+    await db.query(
+      `INSERT INTO job_positions(position_id,position_code,title,job_level,min_salary,max_salary)
+       VALUES(:1,:2,:3,:4,:5,:6)`,
+      [newId, code, title, job_level, min_salary ? Number(min_salary) : null, max_salary ? Number(max_salary) : null]
     );
-    res.json({success:true, id: r.outBinds[0][0]});
+    res.json({success:true, id: newId, position_code: code});
   } catch(e){ res.status(500).json({error:e.message}); }
 });
 
 router.put('/:id', async (req, res) => {
-  const {position_code,title,job_level,min_salary,max_salary} = req.body;
+  const {title,job_level,min_salary,max_salary} = req.body;
   try {
     await db.query(
-      `UPDATE job_positions SET position_code=:1,title=:2,job_level=:3,min_salary=:4,max_salary=:5 WHERE position_id=:6`,
-      [position_code,title,job_level,min_salary,max_salary,req.params.id]
+      `UPDATE job_positions SET title=:1,job_level=:2,min_salary=:3,max_salary=:4 WHERE position_id=:5`,
+      [title, job_level, min_salary ? Number(min_salary) : null, max_salary ? Number(max_salary) : null, req.params.id]
     );
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
@@ -33,7 +38,7 @@ router.put('/:id', async (req, res) => {
 
 router.delete('/:id', async (req, res) => {
   try {
-    await db.query('DELETE FROM job_positions WHERE position_id=:1',[req.params.id]);
+    await deleteOrder.jobPositions(req.params.id);
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
 });

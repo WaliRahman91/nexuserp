@@ -1,5 +1,7 @@
 const router = require('express').Router();
 const db = require('../db');
+const { deleteOrder } = require('../Helper');
+
 
 router.get('/', async (_, res) => {
   try {
@@ -15,7 +17,8 @@ router.get('/', async (_, res) => {
 router.post('/', async (req, res) => {
   const {user_id, role_id} = req.body;
   try {
-    await db.query('INSERT INTO user_roles(user_id,role_id) VALUES(:1,:2)',[user_id,role_id]);
+    await db.query('INSERT INTO user_roles(user_id,role_id) VALUES(:1,:2)',
+      [user_id ? Number(user_id) : null, role_id ? Number(role_id) : null]);
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
 });
@@ -23,7 +26,7 @@ router.post('/', async (req, res) => {
 router.delete('/', async (req, res) => {
   const {user_id, role_id} = req.body;
   try {
-    await db.query('DELETE FROM user_roles WHERE user_id=:1 AND role_id=:2',[user_id,role_id]);
+    await deleteOrder.userRoles(user_id, role_id);
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
 });

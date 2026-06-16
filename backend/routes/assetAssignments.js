@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const db = require('../db');
+const { deleteOrder } = require('../Helper');
 
 router.get('/', async (req, res) => {
   try {
@@ -13,18 +14,18 @@ router.get('/', async (req, res) => {
     res.json(r.rows);
   } catch(e){ res.status(500).json({error:e.message}); }
 });
+
 router.post('/', async (req, res) => {
   const {asset_id,employee_id,assigned_by,assigned_date,expected_return,condition_out,notes} = req.body;
   try {
     await db.query(`INSERT INTO asset_assignments(asset_id,employee_id,assigned_by,assigned_date,expected_return,condition_out,notes,status)
       VALUES(:1,:2,:3,TO_DATE(:4,'YYYY-MM-DD'),TO_DATE(:5,'YYYY-MM-DD'),:6,:7,'ACTIVE')`,
-      [asset_id,employee_id,assigned_by,assigned_date,expected_return||null,condition_out||'GOOD',notes||null]);
-    // Update asset status
-    await db.query('UPDATE assets SET status=\'ASSIGNED\' WHERE asset_id=:1',[asset_id]);
+      [asset_id ? Number(asset_id) : null,employee_id ? Number(employee_id) : null,assigned_by ? Number(assigned_by) : null,assigned_date,expected_return||null,condition_out||'GOOD',notes||null]);
+    await db.query('UPDATE assets SET status=\'ASSIGNED\' WHERE asset_id=:1',[asset_id ? Number(asset_id) : null]);
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
 });
-// Return asset
+
 router.put('/:id/return', async (req, res) => {
   const {return_date, condition_in, notes} = req.body;
   try {
@@ -35,10 +36,12 @@ router.put('/:id/return', async (req, res) => {
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
 });
+
 router.delete('/:id', async (req, res) => {
   try {
-    await db.query('DELETE FROM asset_assignments WHERE assignment_id=:1',[req.params.id]);
+    await deleteOrder.assetAssignments(req.params.id);
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
 });
+
 module.exports = router;

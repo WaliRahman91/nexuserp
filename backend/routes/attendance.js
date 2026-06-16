@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const db = require('../db');
+const { deleteOrder, getNextId } = require('../Helper');
 
 // GET all — optionally filter by employee or date range
 router.get('/', async (req, res) => {
@@ -11,7 +12,7 @@ router.get('/', async (req, res) => {
                LEFT JOIN shifts s ON a.shift_id=s.shift_id WHERE 1=1`;
     const binds = [];
     let i = 1;
-    if(employee_id){ sql += ` AND a.employee_id=:${i++}`; binds.push(employee_id); }
+    if(employee_id){ sql += ` AND a.employee_id=:${i++}`; binds.push(employee_id ? Number(employee_id) : null); }
     if(from_date)  { sql += ` AND a.work_date>=TO_DATE(:${i++},'YYYY-MM-DD')`; binds.push(from_date); }
     if(to_date)    { sql += ` AND a.work_date<=TO_DATE(:${i++},'YYYY-MM-DD')`; binds.push(to_date); }
     sql += ' ORDER BY a.work_date DESC, e.last_name';
@@ -28,7 +29,7 @@ router.post('/checkin', async (req, res) => {
     const existing = await db.query(
       `SELECT record_id, check_in, check_out FROM attendance_records
        WHERE employee_id=:1 AND work_date=TRUNC(SYSDATE)`,
-      [employee_id]
+      [employee_id ? Number(employee_id) : null]
     );
     if(existing.rows.length && existing.rows[0].CHECK_IN) {
       return res.status(400).json({error:'Already checked in today'});
@@ -38,14 +39,14 @@ router.post('/checkin', async (req, res) => {
       await db.query(
         `UPDATE attendance_records SET check_in=SYSTIMESTAMP,status='PRESENT',shift_id=:1,source=:2
          WHERE employee_id=:3 AND work_date=TRUNC(SYSDATE)`,
-        [shift_id||null, source||'MANUAL', employee_id]
+        [shift_id ? Number(shift_id) : null, source||'MANUAL', employee_id ? Number(employee_id) : null]
       );
       return res.json({success:true, message:'Checked in'});
     }
     const r = await db.query(
       `INSERT INTO attendance_records(employee_id,shift_id,work_date,check_in,status,source)
        VALUES(:1,:2,TRUNC(SYSDATE),SYSTIMESTAMP,'PRESENT',:3) RETURNING record_id INTO :4`,
-      [employee_id, shift_id||null, source||'MANUAL', {type:'NUMBER',dir:3003}]
+      [employee_id ? Number(employee_id) : null, shift_id ? Number(shift_id) : null, source||'MANUAL', {dir: 3003, type: 2002}]
     );
     res.json({success:true, id: r.outBinds[0][0], message:'Checked in successfully'});
   } catch(e){ res.status(500).json({error:e.message}); }
@@ -58,7 +59,7 @@ router.post('/checkout', async (req, res) => {
     const existing = await db.query(
       `SELECT record_id, check_in, check_out FROM attendance_records
        WHERE employee_id=:1 AND work_date=TRUNC(SYSDATE)`,
-      [employee_id]
+      [employee_id ? Number(employee_id) : null]
     );
     if(!existing.rows.length || !existing.rows[0].CHECK_IN) {
       return res.status(400).json({error:'No check-in found for today'});
@@ -68,12 +69,12 @@ router.post('/checkout', async (req, res) => {
     }
     await db.query(
       `UPDATE attendance_records SET check_out=SYSTIMESTAMP WHERE employee_id=:1 AND work_date=TRUNC(SYSDATE)`,
-      [employee_id]
+      [employee_id ? Number(employee_id) : null]
     );
     // Fetch worked minutes
     const upd = await db.query(
       `SELECT worked_mins FROM attendance_records WHERE employee_id=:1 AND work_date=TRUNC(SYSDATE)`,
-      [employee_id]
+      [employee_id ? Number(employee_id) : null]
     );
     const mins = upd.rows[0].WORKED_MINS;
     res.json({success:true, worked_minutes: mins, message:`Checked out. Worked ${mins} minutes`});
@@ -129,8 +130,8 @@ router.post('/', async (req, res) => {
        VALUES(:1,:2,TO_DATE(:3,'YYYY-MM-DD'),
          TO_TIMESTAMP(:4,'YYYY-MM-DD HH24:MI'),TO_TIMESTAMP(:5,'YYYY-MM-DD HH24:MI'),:6,:7,:8)
        RETURNING record_id INTO :9`,
-      [employee_id,shift_id||null,work_date,check_in||null,check_out||null,
-       status||'PRESENT',source||'MANUAL',notes||null,{type:'NUMBER',dir:3003}]
+      [employee_id ? Number(employee_id) : null,shift_id ? Number(shift_id) : null,work_date,check_in||null,check_out||null,
+       status||'PRESENT',source||'MANUAL',notes||null,{dir: 3003, type: 2002}]
     );
     res.json({success:true, id: r.outBinds[0][0]});
   } catch(e){ res.status(500).json({error:e.message}); }
@@ -144,7 +145,7 @@ router.put('/:id', async (req, res) => {
         check_in=TO_TIMESTAMP(:2,'YYYY-MM-DD HH24:MI'),
         check_out=TO_TIMESTAMP(:3,'YYYY-MM-DD HH24:MI'),
         status=:4, notes=:5 WHERE record_id=:6`,
-      [shift_id||null, check_in||null, check_out||null, status, notes||null, req.params.id]
+      [shift_id ? Number(shift_id) : null, check_in||null, check_out||null, status, notes||null, req.params.id]
     );
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }

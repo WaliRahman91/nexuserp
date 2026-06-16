@@ -1,6 +1,10 @@
 const router = require('express').Router();
 const db = require('../db');
+const { deleteOrder } = require('../Helper');
+const { getNextId, generateCode } = require('../autoIdHelper');
 
+
+// GET all employees
 router.get('/', async (_, res) => {
   try {
     const r = await db.query(
@@ -16,6 +20,7 @@ router.get('/', async (_, res) => {
   } catch(e){ res.status(500).json({error:e.message}); }
 });
 
+// GET single employee
 router.get('/:id', async (req, res) => {
   try {
     const r = await db.query('SELECT * FROM employees WHERE employee_id=:1',[req.params.id]);
@@ -24,24 +29,40 @@ router.get('/:id', async (req, res) => {
   } catch(e){ res.status(500).json({error:e.message}); }
 });
 
-router.post('/', async (req, res) => {
-  const {emp_code,first_name,last_name,national_id,email,phone,date_of_birth,
-         gender,hire_date,dept_id,position_id,manager_id,employment_type,status} = req.body;
+// GET next available emp_code
+router.get('/next-code', async (_, res) => {
   try {
-    const r = await db.query(
-      `INSERT INTO employees(emp_code,first_name,last_name,national_id,email,phone,
-        date_of_birth,gender,hire_date,dept_id,position_id,manager_id,employment_type,status)
-       VALUES(:1,:2,:3,:4,:5,:6,TO_DATE(:7,'YYYY-MM-DD'),:8,TO_DATE(:9,'YYYY-MM-DD'),:10,:11,:12,:13,:14)
-       RETURNING employee_id INTO :15`,
-      [emp_code,first_name,last_name,national_id||null,email,phone||null,
-       date_of_birth||null,gender||null,hire_date,dept_id,position_id,
-       manager_id||null,employment_type||'FULL_TIME',status||'ACTIVE',
-       {type:'NUMBER',dir:3003}]
-    );
-    res.json({success:true, id: r.outBinds[0][0]});
+    const code = await generateCode('employees');
+    res.json({ next_code: code.code });
   } catch(e){ res.status(500).json({error:e.message}); }
 });
 
+// POST new employee - auto-generates emp_code
+router.post('/', async (req, res) => {
+  const {first_name,last_name,national_id,email,phone,date_of_birth,
+         gender,hire_date,dept_id,position_id,manager_id,employment_type,status} = req.body;
+  try {
+    const { code } = await generateCode('employees');
+    const newId = await getNextId('seq_employees');
+    await db.query(
+      `INSERT INTO employees(employee_id,emp_code,first_name,last_name,national_id,email,phone,
+        date_of_birth,gender,hire_date,dept_id,position_id,manager_id,employment_type,status)
+       VALUES(:1,:2,:3,:4,:5,:6,:7,TO_DATE(:8,'YYYY-MM-DD'),:9,TO_DATE(:10,'YYYY-MM-DD'),:11,:12,:13,:14,:15)`,
+      [newId, code, first_name, last_name, national_id||null, email, phone||null,
+       date_of_birth||null, gender||null, hire_date,
+       dept_id ? Number(dept_id) : null,
+       position_id ? Number(position_id) : null,
+       manager_id ? Number(manager_id) : null,
+       employment_type||'FULL_TIME', status||'ACTIVE']
+    );
+    res.json({success:true, id: newId, emp_code: code});
+  } catch(e){ 
+    console.error('POST error:', e.message);
+    res.status(500).json({error:e.message}); 
+  }
+});
+
+// PUT update employee
 router.put('/:id', async (req, res) => {
   const {first_name,last_name,email,phone,dept_id,position_id,
          manager_id,employment_type,status,termination_dt} = req.body;
@@ -51,16 +72,20 @@ router.put('/:id', async (req, res) => {
         dept_id=:5,position_id=:6,manager_id=:7,employment_type=:8,status=:9,
         termination_dt=TO_DATE(:10,'YYYY-MM-DD'),updated_at=SYSTIMESTAMP
        WHERE employee_id=:11`,
-      [first_name,last_name,email,phone||null,dept_id,position_id,
-       manager_id||null,employment_type,status,termination_dt||null,req.params.id]
+      [first_name,last_name,email,phone||null,
+       dept_id ? Number(dept_id) : null,
+       position_id ? Number(position_id) : null,
+       manager_id ? Number(manager_id) : null,
+       employment_type,status,termination_dt||null,req.params.id]
     );
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
 });
 
+// DELETE employee with cascade
 router.delete('/:id', async (req, res) => {
   try {
-    await db.query('DELETE FROM employees WHERE employee_id=:1',[req.params.id]);
+    await deleteOrder.employees(req.params.id);
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
 });
