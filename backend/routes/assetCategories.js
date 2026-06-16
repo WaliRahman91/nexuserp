@@ -2,7 +2,7 @@ const router = require('express').Router();
 const db = require('../db');
 const { deleteOrder } = require('../Helper');
 const { getNextId, generateCode } = require('../autoIdHelper');
-
+const oracledb = db.oracledb;
 router.get('/', async (_, res) => {
   try {
     const r = await db.query('SELECT * FROM asset_categories ORDER BY category_id');

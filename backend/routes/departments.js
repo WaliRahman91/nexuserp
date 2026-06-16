@@ -1,9 +1,8 @@
 const router = require('express').Router();
 const db = require('../db');
-const { deleteOrder } = require('../Helper');
+const { deleteOrder } = require('../helper');
 const { getNextId, generateCode } = require('../autoIdHelper');
-
-
+const oracledb = db.oracledb;
 router.get('/', async (_, res) => {
   try {
     const r = await db.query(`SELECT d.*, e.first_name||' '||e.last_name AS manager_name

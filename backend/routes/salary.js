@@ -1,8 +1,8 @@
 const router = require('express').Router();
 const db = require('../db');
-const { deleteOrder, getNextId } = require('../Helper');
-
-
+const { deleteOrder } = require('../helper');
+const { getNextId } = require('../autoIdHelper');
+const oracledb = db.oracledb;
 router.get('/', async (req, res) => {
   try {
     const {employee_id} = req.query;
@@ -19,18 +19,23 @@ router.post('/', async (req, res) => {
   const {employee_id,effective_date,basic_salary,hra,transport_all,medical_all,other_all,currency} = req.body;
   try {
     await db.query('UPDATE salary_structures SET is_current=0 WHERE employee_id=:1',[employee_id ? Number(employee_id) : null]);
-    await db.query(`INSERT INTO salary_structures(employee_id,effective_date,basic_salary,hra,transport_all,medical_all,other_all,currency,is_current)
-      VALUES(:1,TO_DATE(:2,'YYYY-MM-DD'),:3,:4,:5,:6,:7,:8,1)`,
-      [employee_id ? Number(employee_id) : null,effective_date,basic_salary ? Number(basic_salary) : null,hra ? Number(hra) : 0,transport_all ? Number(transport_all) : 0,medical_all ? Number(medical_all) : 0,other_all ? Number(other_all) : 0,currency||'PKR']);
-    res.json({success:true});
+    const newId = await getNextId('seq_salary_structures');
+    await db.query(
+      `INSERT INTO salary_structures(structure_id,employee_id,effective_date,basic_salary,hra,transport_all,medical_all,other_all,currency,is_current)
+       VALUES(:1,:2,TO_DATE(:3,'YYYY-MM-DD'),:4,:5,:6,:7,:8,:9,1)`,
+      [newId, employee_id ? Number(employee_id) : null, effective_date, basic_salary ? Number(basic_salary) : null, hra ? Number(hra) : 0, transport_all ? Number(transport_all) : 0, medical_all ? Number(medical_all) : 0, other_all ? Number(other_all) : 0, currency||'PKR']
+    );
+    res.json({success:true, id: newId});
   } catch(e){ res.status(500).json({error:e.message}); }
 });
 
 router.put('/:id', async (req, res) => {
   const {basic_salary,hra,transport_all,medical_all,other_all,currency} = req.body;
   try {
-    await db.query('UPDATE salary_structures SET basic_salary=:1,hra=:2,transport_all=:3,medical_all=:4,other_all=:5,currency=:6 WHERE structure_id=:7',
-      [basic_salary ? Number(basic_salary) : null,hra ? Number(hra) : 0,transport_all ? Number(transport_all) : 0,medical_all ? Number(medical_all) : 0,other_all ? Number(other_all) : 0,currency||'PKR',req.params.id]);
+    await db.query(
+      `UPDATE salary_structures SET basic_salary=:1,hra=:2,transport_all=:3,medical_all=:4,other_all=:5,currency=:6 WHERE structure_id=:7`,
+      [basic_salary ? Number(basic_salary) : null, hra ? Number(hra) : 0, transport_all ? Number(transport_all) : 0, medical_all ? Number(medical_all) : 0, other_all ? Number(other_all) : 0, currency||'PKR', req.params.id]
+    );
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
 });

@@ -1,8 +1,12 @@
 // db.js
 const oracledb = require('oracledb');
 
+
 oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
 oracledb.autoCommit = true;
+
+// Log version for debugging
+console.log('oracledb version:', oracledb.version);
 
 const dbConfig = {
   user: process.env.DB_USER || 'nexus_erp',
@@ -30,4 +34,4 @@ async function query(sql, binds = [], opts = {}) {
   }
 }
 
-module.exports = { init, query, oracledb };  // ✅ Export oracledb too
+module.exports = { init, query, oracledb };

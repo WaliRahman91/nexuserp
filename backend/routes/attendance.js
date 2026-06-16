@@ -1,8 +1,8 @@
 const router = require('express').Router();
 const db = require('../db');
 const { deleteOrder, getNextId } = require('../Helper');
+const oracledb = db.oracledb;
 
-// GET all — optionally filter by employee or date range
 router.get('/', async (req, res) => {
   try {
     const {employee_id, from_date, to_date} = req.query;
@@ -21,37 +21,62 @@ router.get('/', async (req, res) => {
   } catch(e){ res.status(500).json({error:e.message}); }
 });
 
-// CHECK-IN: creates a new attendance record for today
 router.post('/checkin', async (req, res) => {
-  const {employee_id, shift_id, source} = req.body;
+const {employee_id, shift_id, source} = req.body;
+
+const empId = employee_id ? Number(employee_id) : null;
+
+if (!empId || isNaN(empId)) {
+  return res.status(400).json({error: 'Valid Employee ID is required'});
+}
+  
+  // Debug log
+  console.log('Check-in received:', { employee_id, shift_id, source });
+  
   try {
+    // Check if employee_id is valid
+    if (!employee_id) {
+      return res.status(400).json({error: 'Employee ID is required'});
+    }
+    
+    const empId = Number(employee_id);
+    console.log('Converted employee_id:', empId);
+    
     // Check if already checked in today
     const existing = await db.query(
       `SELECT record_id, check_in, check_out FROM attendance_records
        WHERE employee_id=:1 AND work_date=TRUNC(SYSDATE)`,
-      [employee_id ? Number(employee_id) : null]
+      [empId]  // Use converted number
     );
-    if(existing.rows.length && existing.rows[0].CHECK_IN) {
+    
+    if (
+  existing.rows.length > 0 &&
+  existing.rows[0].CHECK_IN !== null
+) {
       return res.status(400).json({error:'Already checked in today'});
     }
+    
     if(existing.rows.length) {
-      // record exists (e.g. holiday pre-inserted), just set check_in
       await db.query(
         `UPDATE attendance_records SET check_in=SYSTIMESTAMP,status='PRESENT',shift_id=:1,source=:2
          WHERE employee_id=:3 AND work_date=TRUNC(SYSDATE)`,
-        [shift_id ? Number(shift_id) : null, source||'MANUAL', employee_id ? Number(employee_id) : null]
+        [shift_id ? Number(shift_id) : null, source || 'MANUAL', empId]
       );
       return res.json({success:true, message:'Checked in'});
     }
+    
     const r = await db.query(
       `INSERT INTO attendance_records(employee_id,shift_id,work_date,check_in,status,source)
-       VALUES(:1,:2,TRUNC(SYSDATE),SYSTIMESTAMP,'PRESENT',:3) RETURNING record_id INTO :4`,
-      [employee_id ? Number(employee_id) : null, shift_id ? Number(shift_id) : null, source||'MANUAL', {dir: 3003, type: 2002}]
+       VALUES(:1,:2,TRUNC(SYSDATE),SYSTIMESTAMP,'PRESENT',:3)
+       RETURNING record_id INTO :4`,
+      [empId, shift_id ? Number(shift_id) : null, source || 'MANUAL', {dir: oracledb.BIND_OUT, type: oracledb.DB_TYPE_NUMBER}]
     );
     res.json({success:true, id: r.outBinds[0][0], message:'Checked in successfully'});
-  } catch(e){ res.status(500).json({error:e.message}); }
+  } catch(e){ 
+    console.error('Check-in error:', e.message);
+    res.status(500).json({error:e.message}); 
+  }
 });
-
 // CHECK-OUT
 router.post('/checkout', async (req, res) => {
   const {employee_id} = req.body;
@@ -131,7 +156,7 @@ router.post('/', async (req, res) => {
          TO_TIMESTAMP(:4,'YYYY-MM-DD HH24:MI'),TO_TIMESTAMP(:5,'YYYY-MM-DD HH24:MI'),:6,:7,:8)
        RETURNING record_id INTO :9`,
       [employee_id ? Number(employee_id) : null,shift_id ? Number(shift_id) : null,work_date,check_in||null,check_out||null,
-       status||'PRESENT',source||'MANUAL',notes||null,{dir: 3003, type: 2002}]
+       status||'PRESENT',source || 'MANUAL',notes||null,{dir: oracledb.BIND_OUT, type: oracledb.DB_TYPE_NUMBER} ]
     );
     res.json({success:true, id: r.outBinds[0][0]});
   } catch(e){ res.status(500).json({error:e.message}); }

@@ -3,7 +3,7 @@ const db = require('../db');
 const { deleteOrder } = require('../Helper');
 const { getNextId, generateCode } = require('../autoIdHelper');
 
-
+const oracledb = db.oracledb;
 router.get('/', async (req, res) => {
   try {
     const r = await db.query(`SELECT a.*, c.category_name FROM assets a JOIN asset_categories c ON a.category_id=c.category_id ORDER BY a.asset_id`);

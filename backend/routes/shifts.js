@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const db = require('../db');
 const { deleteOrder} = require('../Helper');
-
+const oracledb = db.oracledb;
 const { getNextId, generateCode } = require('../autoIdHelper');
 router.get('/', async (_, res) => {
   try {

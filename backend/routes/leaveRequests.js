@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const db = require('../db');
 const { deleteOrder, getNextId } = require('../Helper');
-
+const oracledb = db.oracledb;
 
 router.get('/', async (req, res) => {
   try {
@@ -44,7 +44,7 @@ router.post('/', async (req, res) => {
     const r = await db.query(
       `INSERT INTO leave_requests(employee_id,leave_type_id,start_date,end_date,total_days,reason,status)
        VALUES(:1,:2,TO_DATE(:3,'YYYY-MM-DD'),TO_DATE(:4,'YYYY-MM-DD'),:5,:6,'PENDING') RETURNING request_id INTO :7`,
-      [employee_id ? Number(employee_id) : null,leave_type_id ? Number(leave_type_id) : null,start_date,end_date,total_days ? Number(total_days) : null,reason||null,{dir: 3003, type: 2002}]
+      [employee_id ? Number(employee_id) : null,leave_type_id ? Number(leave_type_id) : null,start_date,end_date,total_days ? Number(total_days) : null,reason||null,{dir: oracledb.BIND_OUT, type: oracledb.DB_TYPE_NUMBER}]
     );
     res.json({success:true, id: r.outBinds[0][0]});
   } catch(e){ res.status(500).json({error:e.message}); }

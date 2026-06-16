@@ -1,8 +1,8 @@
 const router = require('express').Router();
 const db = require('../db');
-const { deleteOrder, getNextId } = require('../Helper');
-
-
+const { deleteOrder } = require('../helper');
+const { getNextId } = require('../autoIdHelper');
+const oracledb = db.oracledb;
 router.get('/', async (req, res) => {
   try {
     const {employee_id, fiscal_year} = req.query;
@@ -22,12 +22,13 @@ router.get('/', async (req, res) => {
 router.post('/', async (req, res) => {
   const {employee_id,leave_type_id,fiscal_year,entitled_days,used_days,pending_days} = req.body;
   try {
-    const r = await db.query(
-      `INSERT INTO leave_balances(employee_id,leave_type_id,fiscal_year,entitled_days,used_days,pending_days)
-       VALUES(:1,:2,:3,:4,:5,:6) RETURNING balance_id INTO :7`,
-      [employee_id ? Number(employee_id) : null,leave_type_id ? Number(leave_type_id) : null,fiscal_year ? Number(fiscal_year) : null,entitled_days ? Number(entitled_days) : null,used_days ? Number(used_days) : 0,pending_days ? Number(pending_days) : 0,{dir: 3003, type: 2002}]
+    const newId = await getNextId('seq_leave_balances');
+    await db.query(
+      `INSERT INTO leave_balances(balance_id,employee_id,leave_type_id,fiscal_year,entitled_days,used_days,pending_days)
+       VALUES(:1,:2,:3,:4,:5,:6,:7)`,
+      [newId, employee_id ? Number(employee_id) : null, leave_type_id ? Number(leave_type_id) : null, fiscal_year ? Number(fiscal_year) : null, entitled_days ? Number(entitled_days) : null, used_days ? Number(used_days) : 0, pending_days ? Number(pending_days) : 0]
     );
-    res.json({success:true, id: r.outBinds[0][0]});
+    res.json({success:true, id: newId});
   } catch(e){ res.status(500).json({error:e.message}); }
 });
 
@@ -36,7 +37,7 @@ router.put('/:id', async (req, res) => {
   try {
     await db.query(
       `UPDATE leave_balances SET entitled_days=:1,used_days=:2,pending_days=:3 WHERE balance_id=:4`,
-      [entitled_days ? Number(entitled_days) : null,used_days ? Number(used_days) : null,pending_days ? Number(pending_days) : null,req.params.id]
+      [entitled_days ? Number(entitled_days) : null, used_days ? Number(used_days) : null, pending_days ? Number(pending_days) : null, req.params.id]
     );
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }

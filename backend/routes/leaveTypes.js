@@ -1,8 +1,8 @@
 const router = require('express').Router();
 const db = require('../db');
-const { deleteOrder } = require('../Helper');
+const { deleteOrder } = require('../helper');
 const { getNextId, generateCode } = require('../autoIdHelper');
-
+const oracledb = db.oracledb;
 router.get('/', async (_, res) => {
   try {
     const r = await db.query('SELECT * FROM leave_types ORDER BY leave_type_id');
@@ -11,17 +11,58 @@ router.get('/', async (_, res) => {
 });
 
 router.post('/', async (req, res) => {
-  const {type_name,max_days_year,is_paid,carry_forward} = req.body;
+  const { type_name, max_days_year, is_paid, carry_forward } = req.body;
+
   try {
-    const { code } = await generateCode('leaveTypes');
+    // Generate next ID from sequence
     const newId = await getNextId('seq_leave_types');
+
+    // Generate unique code from ID
+    const code = `LT${String(newId).padStart(3, '0')}`;
+
     await db.query(
-      `INSERT INTO leave_types(leave_type_id,type_code,type_name,max_days_year,is_paid,carry_forward)
-       VALUES(:1,:2,:3,:4,:5,:6)`,
-      [newId, code, type_name, max_days_year ? Number(max_days_year) : null, is_paid !== undefined ? Number(is_paid) : 1, carry_forward !== undefined ? Number(carry_forward) : 0]
+      `INSERT INTO leave_types
+      (
+        leave_type_id,
+        type_code,
+        type_name,
+        max_days_year,
+        is_paid,
+        carry_forward
+      )
+      VALUES
+      (
+        :1,
+        :2,
+        :3,
+        :4,
+        :5,
+        :6
+      )`,
+      [
+        newId,
+        code,
+        type_name,
+        Number(max_days_year),
+        is_paid !== undefined ? Number(is_paid) : 1,
+        carry_forward !== undefined ? Number(carry_forward) : 0
+      ]
     );
-    res.json({success:true, id: newId, type_code: code});
-  } catch(e){ res.status(500).json({error:e.message}); }
+
+    res.json({
+      success: true,
+      id: newId,
+      type_code: code
+    });
+
+  } catch (e) {
+    console.error('LEAVE TYPE INSERT ERROR');
+    console.error(e);
+
+    res.status(500).json({
+      error: e.message
+    });
+  }
 });
 
 router.put('/:id', async (req, res) => {

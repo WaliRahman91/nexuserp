@@ -1,4 +1,3 @@
-// autoIdHelper.js - Auto-generates IDs and codes for all tables
 const db = require('./db');
 
 // ID generators for each table
@@ -22,12 +21,9 @@ const idGenerators = {
     const r = await db.query(`SELECT MAX(TO_NUMBER(SUBSTR(shift_name, 6))) as max_num FROM shifts WHERE shift_name LIKE 'SHIFT%'`);
     const nextNum = (r.rows[0].MAX_NUM || 0) + 1;
     return { id: null, code: `SHIFT${String(nextNum).padStart(3, '0')}` };
-  },
-  leaveTypes: async () => {
-    const r = await db.query(`SELECT MAX(TO_NUMBER(SUBSTR(type_code, 3))) as max_num FROM leave_types WHERE type_code LIKE 'LT%'`);
-    const nextNum = (r.rows[0].MAX_NUM || 0) + 1;
-    return { id: null, code: `LT${String(nextNum).padStart(3, '0')}` };
-  },
+  },leaveTypes: async () => {
+  return { id: null, code: null };
+},
   assetCategories: async () => {
     const r = await db.query(`SELECT MAX(TO_NUMBER(SUBSTR(category_name, 5))) as max_num FROM asset_categories WHERE category_name LIKE 'CAT%'`);
     const nextNum = (r.rows[0].MAX_NUM || 0) + 1;

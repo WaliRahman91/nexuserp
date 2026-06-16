@@ -1,9 +1,8 @@
 const router = require('express').Router();
 const db = require('../db');
-const { deleteOrder } = require('../Helper');
+const { deleteOrder } = require('../helper');
 const { getNextId, generateCode } = require('../autoIdHelper');
-
-
+const oracledb = db.oracledb;
 // GET all employees
 router.get('/', async (_, res) => {
   try {
@@ -29,14 +28,6 @@ router.get('/:id', async (req, res) => {
   } catch(e){ res.status(500).json({error:e.message}); }
 });
 
-// GET next available emp_code
-router.get('/next-code', async (_, res) => {
-  try {
-    const code = await generateCode('employees');
-    res.json({ next_code: code.code });
-  } catch(e){ res.status(500).json({error:e.message}); }
-});
-
 // POST new employee - auto-generates emp_code
 router.post('/', async (req, res) => {
   const {first_name,last_name,national_id,email,phone,date_of_birth,
@@ -44,6 +35,7 @@ router.post('/', async (req, res) => {
   try {
     const { code } = await generateCode('employees');
     const newId = await getNextId('seq_employees');
+    
     await db.query(
       `INSERT INTO employees(employee_id,emp_code,first_name,last_name,national_id,email,phone,
         date_of_birth,gender,hire_date,dept_id,position_id,manager_id,employment_type,status)
@@ -55,6 +47,7 @@ router.post('/', async (req, res) => {
        manager_id ? Number(manager_id) : null,
        employment_type||'FULL_TIME', status||'ACTIVE']
     );
+    
     res.json({success:true, id: newId, emp_code: code});
   } catch(e){ 
     console.error('POST error:', e.message);

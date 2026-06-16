@@ -2,7 +2,7 @@ const router = require('express').Router();
 const db = require('../db');
 const { deleteOrder } = require('../Helper');
 
-
+const oracledb = db.oracledb;
 router.get('/', async (_, res) => {
   try {
     const r = await db.query(
